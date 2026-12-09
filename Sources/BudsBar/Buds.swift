@@ -1238,7 +1238,7 @@ final class Buds: NSObject {
         earbudsSession?.manageCustomEqualizer(action, baseline: baseline, target: target) ?? false
     }
 
-    var supportsCustomEqualizer: Bool { protocolProfile == .encoAir5Pro }
+    var supportsCustomEqualizer: Bool { protocolProfile.supportsCustomEqualizer }
 
     // MARK: - Mode cycle test
 

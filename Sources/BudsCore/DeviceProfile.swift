@@ -82,7 +82,9 @@ extension BudsProtocol {
                 ]
             case .encoFree4: return .free4OPO
             case .encoX4:
-                return [.knownOPO, .activeBatteryQuery, .deviceInformation]
+                return [
+                    .knownOPO, .activeBatteryQuery, .deviceInformation, .equalizer, .gameMode,
+                ]
             case .unknown: return .unknownOPO
             }
         }
@@ -225,6 +227,10 @@ extension BudsProtocol {
             case .encoFree4, .unknown:
                 return nil
             }
+        }
+
+        public var supportsCustomEqualizer: Bool {
+            self == .encoAir5Pro || self == .encoX4
         }
 
         public var modeValueBytes: Int {

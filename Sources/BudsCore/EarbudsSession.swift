@@ -117,7 +117,7 @@ public final class EarbudsSession {
 
     @discardableResult
     public func refreshCustomEqualizer(confirmingPendingWrite: Bool = false) -> Bool {
-        guard connectionState == .ready, profile == .encoAir5Pro else { return false }
+        guard connectionState == .ready, profile.supportsCustomEqualizer else { return false }
         let readbackID = confirmingPendingWrite ? state.operations[.equalizer]?.id : nil
         state.customEqualizerFeature = .loading
         onStateChange?()
@@ -168,7 +168,7 @@ public final class EarbudsSession {
 
     public func customEqualizerRejection(_ baseline: CustomEqualizer, gains: [Int8]) -> String? {
         guard connectionState == .ready else { return L10n.t("控制连接未就绪，请等待连接完成") }
-        guard profile == .encoAir5Pro else { return L10n.t("当前型号不支持自定义 EQ 写入") }
+        guard profile.supportsCustomEqualizer else { return L10n.t("当前型号不支持自定义 EQ 写入") }
         guard state.operations[.equalizer]?.phase.isPending != true else {
             return L10n.t("上一项 EQ 操作尚未结束，请稍候")
         }
@@ -192,7 +192,7 @@ public final class EarbudsSession {
     @discardableResult
     public func manageCustomEqualizer(_ action: CustomEQAction, baseline: CustomEqualizer?,
                                       target: CustomEqualizer) -> Bool {
-        guard connectionState == .ready, profile == .encoAir5Pro,
+        guard connectionState == .ready, profile.supportsCustomEqualizer,
               state.operations[.equalizer]?.phase.isPending != true,
               case .ready(let curves) = state.customEqualizerFeature,
               target.payload(for: action) != nil else { return false }
@@ -446,7 +446,7 @@ public final class EarbudsSession {
             for frame in BudsProtocol.drainFrames(from: &receiveBuffer) {
                 commands.receive(frame)
                 // Official RequestCommandManager 0x0506: unsolicited full custom-EQ list.
-                if profile == .encoAir5Pro, frame.opcode == 0x0605,
+                if profile.supportsCustomEqualizer, frame.opcode == 0x0605,
                    let curves = CustomEqualizer.decodeList([0] + frame.payload) {
                     state.customEqualizerFeature = .ready(curves)
                 }

@@ -13,6 +13,9 @@ final class EncoX4ProtocolTests: XCTestCase {
         XCTAssertTrue(caps.contains(.placement))
         XCTAssertTrue(caps.contains(.activeBatteryQuery))
         XCTAssertTrue(caps.contains(.deviceInformation))
+        XCTAssertTrue(caps.contains(.equalizer))
+        XCTAssertTrue(caps.contains(.gameMode))
+        XCTAssertTrue(BudsProtocol.Profile.encoX4.supportsCustomEqualizer)
     }
 
     func testNoiseModeCommandValuesAndDecoding() {
