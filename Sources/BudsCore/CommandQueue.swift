@@ -135,6 +135,45 @@ public final class CommandQueue {
         return true
     }
 
+    @discardableResult
+    public func enqueueEventSubscription(
+        timeout: TimeInterval = 1,
+        completion: @escaping Completion
+    ) -> Bool {
+        let packet = encoder.encodeEventSubscription()
+        let sequence = encoder.sequence
+        enqueue(PendingCommand(
+            packet: packet,
+            sequence: sequence,
+            timeout: timeout,
+            retryLimit: 1,
+            responseMatcher: {
+                $0.opcode == BudsProtocol.opcodeEventSubscribeResponse
+                    && $0.sequence == sequence
+            }), coalescingKey: 0x0502, completion: completion)
+        return true
+    }
+
+    @discardableResult
+    public func enqueueNoiseModeQuery(
+        profile: BudsProtocol.Profile,
+        timeout: TimeInterval = 1,
+        completion: @escaping Completion
+    ) -> Bool {
+        guard let packet = encoder.encodeNoiseModeQuery(profile: profile) else { return false }
+        let sequence = encoder.sequence
+        enqueue(PendingCommand(
+            packet: packet,
+            sequence: sequence,
+            timeout: timeout,
+            retryLimit: 1,
+            responseMatcher: {
+                $0.opcode == BudsProtocol.opcodeNoiseModeResponse
+                    && $0.sequence == sequence
+            }), coalescingKey: 0x0c01, completion: completion)
+        return true
+    }
+
     /// Enqueues the Air5 read-only battery request using the same sequence stream as the
     /// handshake and matches only the corresponding response for this request.
     @discardableResult

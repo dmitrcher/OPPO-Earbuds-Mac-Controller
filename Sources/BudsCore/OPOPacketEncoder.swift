@@ -24,6 +24,20 @@ public struct OPOPacketEncoder {
             sequence: nextSequence(), payload: [0x01, 0x01, value])
     }
 
+    public mutating func encodeEventSubscription() -> [UInt8] {
+        // Subscribe to status push events: 01=battery, 02=placement, 03=noiseMode.
+        BudsProtocol.makeFrame(
+            0x00, 0x00, 0x05, 0x02,
+            sequence: nextSequence(), payload: [0x03, 0x01, 0x02, 0x03])
+    }
+
+    public mutating func encodeNoiseModeQuery(profile: BudsProtocol.Profile) -> [UInt8]? {
+        guard profile.capabilities.contains(.noiseControl) else { return nil }
+        return BudsProtocol.makeFrame(
+            0x00, 0x00, 0x0c, 0x01,
+            sequence: nextSequence(), payload: [0x01, 0x01])
+    }
+
     public mutating func encodeBatteryQuery(profile: BudsProtocol.Profile) -> [UInt8]? {
         guard profile.capabilities.contains(.activeBatteryQuery) else { return nil }
         return BudsProtocol.makeFrame(

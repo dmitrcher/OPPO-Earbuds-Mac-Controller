@@ -303,6 +303,9 @@ public final class EarbudsSession {
                     self.finishOperation(feature, id: id,
                         phase: self.differentObservations.contains(feature) ? .differentState : .timedOut)
                 }
+                if feature == .noise, self.profile == .encoX4 {
+                    _ = self.queryNoiseMode()
+                }
                 if feature == .equalizer {
                     switch self.state.operations[feature]?.target {
                     case .customEqualizer, .customEQManagement:
@@ -594,6 +597,8 @@ public final class EarbudsSession {
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.connectionState == .ready else { return }
             self.initialSyncWorkItem = nil
+            if plan.contains(.eventSubscription) { self.subscribeStatusEvents() }
+            if plan.contains(.noiseMode) { self.queryNoiseMode() }
             if plan.contains(.battery) { self.queryBattery() }
             if plan.contains(.deviceInformation) { self.queryDeviceInformation() }
             if plan.contains(.equalizer) { self.queryEqualizer() }
@@ -601,6 +606,26 @@ public final class EarbudsSession {
         }
         initialSyncWorkItem = work
         schedule(0.2) { work.perform() }
+    }
+
+    @discardableResult
+    private func subscribeStatusEvents() -> Bool {
+        commands.enqueueEventSubscription(completion: { _ in })
+    }
+
+    @discardableResult
+    private func queryNoiseMode() -> Bool {
+        commands.enqueueNoiseModeQuery(
+            profile: profile,
+            completion: { [weak self] result in
+                guard let self else { return }
+                if case .success(let frame) = result {
+                    let updates = BudsProtocol.interpretNoiseModeResponse(frame, profile: self.profile)
+                    if !updates.isEmpty {
+                        self.apply(updates)
+                    }
+                }
+            })
     }
 
     @discardableResult
