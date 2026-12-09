@@ -46,5 +46,9 @@ config.configure(info, "release" if release else "debug", info.get("SUPublicEDKe
 PY
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP"
 SIGNATURE=$(/usr/bin/codesign --display --verbose=4 "$APP" 2>&1)
-/usr/bin/grep -qx 'Signature=adhoc' <<< "$SIGNATURE" || fail "expected ad-hoc outer signature"
+if [[ -z "${CODESIGN_IDENTITY:-}" || "${CODESIGN_IDENTITY:-}" == "-" ]]; then
+    /usr/bin/grep -qx 'Signature=adhoc' <<< "$SIGNATURE" || fail "expected ad-hoc outer signature"
+else
+    /usr/bin/grep -q '^Authority=' <<< "$SIGNATURE" || fail "expected certificate outer signature"
+fi
 echo "Bundle validation passed."

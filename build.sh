@@ -54,8 +54,9 @@ echo "Compiling App icon with selected Xcode actool"
     --enable-on-demand-resources NO --development-region en --target-device mac \
     --minimum-deployment-target 26.0 --platform macosx \
     --bundle-identifier com.aniketbudhwani.budsbar
+SIGN_IDENTITY=${CODESIGN_IDENTITY:--}
 /usr/bin/codesign --verify --deep --strict "$STAGED/Contents/Frameworks/Sparkle.framework"
-/usr/bin/codesign --force --sign - "$STAGED"
+/usr/bin/codesign --force --sign "$SIGN_IDENTITY" "$STAGED"
 if [[ "$CONFIG" == release ]]; then
     bash scripts/verify-app-bundle.sh "$STAGED" --require-updater
 else
