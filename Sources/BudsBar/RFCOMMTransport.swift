@@ -39,13 +39,13 @@ final class RFCOMMTransport: NSObject, ControlTransport {
             var channelID: BluetoothRFCOMMChannelID = 0
             guard let record else {
                 DispatchQueue.main.async {
-                    self.lifecycle.discoveryFailed("未找到耳机控制服务", generation: generation)
+                    self.lifecycle.discoveryFailed(L10n.t("未找到耳机控制服务"), generation: generation)
                 }
                 return
             }
             guard record.getRFCOMMChannelID(&channelID) == kIOReturnSuccess else {
                 DispatchQueue.main.async {
-                    self.lifecycle.discoveryFailed("耳机控制通道不可用", generation: generation)
+                    self.lifecycle.discoveryFailed(L10n.t("耳机控制通道不可用"), generation: generation)
                 }
                 return
             }
@@ -61,7 +61,11 @@ final class RFCOMMTransport: NSObject, ControlTransport {
                     self.lifecycle.attach(opened, generation: generation)
                 } else {
                     self.lifecycle.discoveryFailed(
-                        "控制通道忙（IOReturn \(result)）", generation: generation)
+                        L10n.pick(
+                    zh: "控制通道忙（IOReturn \(result)）",
+                    en: "Control channel busy (IOReturn \(result))",
+                    ru: "Канал управления занят (IOReturn \(result))"),
+                generation: generation)
                 }
             }
         }
@@ -84,7 +88,12 @@ final class RFCOMMTransport: NSObject, ControlTransport {
             let result = bytes.withUnsafeMutableBytes { raw in
                 channel.writeAsync(raw.baseAddress, length: UInt16(raw.count), refcon: nil)
             }
-            return result == kIOReturnSuccess ? nil : "写入失败（IOReturn \(result)）"
+            return result == kIOReturnSuccess
+            ? nil
+            : L10n.pick(
+                zh: "写入失败（IOReturn \(result)）",
+                en: "Write failed (IOReturn \(result))",
+                ru: "Ошибка записи (IOReturn \(result))")
         }
     }
 
@@ -111,7 +120,11 @@ final class RFCOMMTransport: NSObject, ControlTransport {
             // Enqueue even callbacks during openRFCOMMChannelAsync, so attach runs first.
             deliver { owner in
                 owner.lifecycle.opened(channel, error: error == kIOReturnSuccess
-                    ? nil : "打开控制通道失败（IOReturn \(error)）")
+                    ? nil
+            : L10n.pick(
+                zh: "打开控制通道失败（IOReturn \(error)）",
+                en: "Failed to open control channel (IOReturn \(error))",
+                ru: "Не удалось открыть канал управления (IOReturn \(error))"))
             }
         }
 
@@ -139,7 +152,11 @@ final class RFCOMMTransport: NSObject, ControlTransport {
             guard let channel else { return }
             deliver { owner in
                 owner.lifecycle.writeCompleted(channel, error: error == kIOReturnSuccess
-                    ? nil : "异步写入失败（IOReturn \(error)）")
+                    ? nil
+            : L10n.pick(
+                zh: "异步写入失败（IOReturn \(error)）",
+                en: "Async write failed (IOReturn \(error))",
+                ru: "Ошибка асинхронной записи (IOReturn \(error))"))
             }
         }
     }

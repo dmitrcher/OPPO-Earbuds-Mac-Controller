@@ -1,4 +1,5 @@
 import SwiftUI
+import BudsCore
 
 struct NoiseHelpPopover: View {
     @State private var isPresented = false
@@ -12,15 +13,15 @@ struct NoiseHelpPopover: View {
                 .foregroundStyle(.secondary)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("降噪说明")
+        .accessibilityLabel(L10n.t("降噪说明"))
         .popover(isPresented: $isPresented, arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: PanelDesignTokens.spacing12) {
-                Text("降噪说明")
+                Text(L10n.t("降噪说明"))
                     .font(.headline)
 
-                helpItem("降噪", detail: "降低环境噪声。")
-                helpItem("通透", detail: "让周围声音自然进入。")
-                helpItem("关闭", detail: "关闭主动降噪与通透模式。")
+                helpItem(L10n.t("降噪"), detail: L10n.t("降低环境噪声。"))
+                helpItem(L10n.t("通透"), detail: L10n.t("让周围声音自然进入。"))
+                helpItem(L10n.t("关闭"), detail: L10n.t("关闭主动降噪与通透模式。"))
             }
             .padding(PanelDesignTokens.spacing16)
             .frame(width: 260)

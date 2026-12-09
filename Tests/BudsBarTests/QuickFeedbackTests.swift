@@ -59,7 +59,7 @@ final class QuickFeedbackTests: XCTestCase {
         XCTAssertFalse(h.buds.quickToggle())
         XCTAssertEqual(h.feedback, [.submitted])
         h.clock.advance(by: 1.3)
-        XCTAssertEqual(h.feedback.last, .failed("未能确认设置结果，请重新读取或手动重试"))
+        XCTAssertEqual(h.feedback.last, .failed(L10n.t("未能确认设置结果，请重新读取或手动重试")))
         h.transport.report(2)
         XCTAssertEqual(h.buds.mode, .transparency)
         XCTAssertEqual(h.feedback.count, 2)
@@ -72,7 +72,7 @@ final class QuickFeedbackTests: XCTestCase {
         XCTAssertTrue(h.buds.quickToggle())
         XCTAssertEqual(h.feedback, [.waitingForMode])
         h.clock.advance(by: 0.5)
-        XCTAssertEqual(h.feedback, [.waitingForMode, .failed("未收到当前模式，未执行切换")])
+        XCTAssertEqual(h.feedback, [.waitingForMode, .failed(L10n.t("未收到当前模式，未执行切换"))])
         h.transport.report(2)
         XCTAssertEqual(h.transport.writes, 0, "Expired intent cannot execute later")
     }
@@ -114,7 +114,7 @@ final class QuickFeedbackTests: XCTestCase {
         let h = Harness()
         XCTAssertTrue(h.buds.quickToggle())
         h.transport.close()
-        XCTAssertEqual(h.feedback.last, .failed("连接已中断，设置结果未确认"))
+        XCTAssertEqual(h.feedback.last, .failed(L10n.t("连接已中断，设置结果未确认")))
         h.clock.advance(by: 5)
         XCTAssertEqual(h.feedback.count, 2)
     }

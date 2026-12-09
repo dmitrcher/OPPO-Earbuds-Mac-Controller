@@ -9,9 +9,9 @@ public enum NoiseMode: String, CaseIterable, Identifiable {
 
     public var label: String {
         switch self {
-        case .noiseCancellation: return "降噪"
-        case .off: return "关闭"
-        case .transparency: return "通透"
+        case .noiseCancellation: return L10n.t("降噪")
+        case .off: return L10n.t("关闭")
+        case .transparency: return L10n.t("通透")
         }
     }
 
@@ -38,19 +38,19 @@ public enum ANCLevel: String, CaseIterable, Identifiable {
 
     public var label: String {
         switch self {
-        case .mild: return "轻度"
-        case .moderate: return "中度"
-        case .max: return "深度"
-        case .smart: return "智能"
+        case .mild: return L10n.t("轻度")
+        case .moderate: return L10n.t("中度")
+        case .max: return L10n.t("深度")
+        case .smart: return L10n.t("智能")
         }
     }
 
     public var detail: String {
         switch self {
-        case .mild: return "适合家庭和办公室等安静场所"
-        case .moderate: return "适合街道和商场等嘈杂场所"
-        case .max: return "适合飞机和火车等非常嘈杂的场所"
-        case .smart: return "耳机自动选择降噪强度"
+        case .mild: return L10n.t("适合家庭和办公室等安静场所")
+        case .moderate: return L10n.t("适合街道和商场等嘈杂场所")
+        case .max: return L10n.t("适合飞机和火车等非常嘈杂的场所")
+        case .smart: return L10n.t("耳机自动选择降噪强度")
         }
     }
 }
@@ -66,9 +66,9 @@ public enum EQPreset: UInt8, CaseIterable, Identifiable {
 
     public var label: String {
         switch self {
-        case .original: return "至臻原音"
-        case .vocals: return "纯享人声"
-        case .bass: return "澎湃低音"
+        case .original: return L10n.t("至臻原音")
+        case .vocals: return L10n.t("纯享人声")
+        case .bass: return L10n.t("澎湃低音")
         }
     }
 }

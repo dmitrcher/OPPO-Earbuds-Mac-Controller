@@ -1,4 +1,5 @@
 import SwiftUI
+import BudsCore
 
 struct InlineErrorBanner: View {
     let message: String
@@ -14,13 +15,13 @@ struct InlineErrorBanner: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: PanelDesignTokens.spacing8)
-            Button("重试", action: retry)
+            Button(L10n.t("重试"), action: retry)
                 .controlSize(.small)
         }
         .padding(.horizontal, PanelDesignTokens.spacing12)
         .padding(.vertical, PanelDesignTokens.spacing8)
         .background(Color.red.opacity(0.08), in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("错误：\(message)")
+        .accessibilityLabel(L10n.pick(zh: "错误：\(message)", en: "Error: \(message)", ru: "Ошибка: \(message)"))
     }
 }

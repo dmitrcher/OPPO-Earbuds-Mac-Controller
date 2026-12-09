@@ -82,7 +82,10 @@ final class RFCOMMLifecycle<Channel: AnyObject> {
         guard channel != nil, isOpen else { return false }
         guard !bytes.isEmpty, bytes.count <= Int(UInt16.max), bytes.count <= mtu else {
             eventHandler?(.failed(TransportError(
-                "写入长度无效（\(bytes.count) 字节，MTU \(mtu)）")))
+                L10n.pick(
+                    zh: "写入长度无效（\(bytes.count) 字节，MTU \(mtu)）",
+                    en: "Invalid write length (\(bytes.count) bytes, MTU \(mtu))",
+                    ru: "Некорректная длина записи (\(bytes.count) байт, MTU \(mtu))"))))
             return false
         }
         if let error = write(bytes) {

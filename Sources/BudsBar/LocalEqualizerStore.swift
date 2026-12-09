@@ -22,8 +22,8 @@ final class LocalEqualizerStore {
         case invalidCurve, invalidStorage
         var errorDescription: String? {
             switch self {
-            case .invalidCurve: return "方案无效：名称不能为空且最多 212 字节，十段增益须在 ±6 dB 内。"
-            case .invalidStorage: return "本地方案数据无法读取，原数据已保留，未覆盖或删除。"
+            case .invalidCurve: return L10n.t("方案无效：名称不能为空且最多 212 字节，十段增益须在 ±6 dB 内。")
+            case .invalidStorage: return L10n.t("本地方案数据无法读取，原数据已保留，未覆盖或删除。")
             }
         }
     }

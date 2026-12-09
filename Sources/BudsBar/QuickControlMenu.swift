@@ -10,7 +10,7 @@ final class QuickControlMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         // Fails loudly, succeeds quietly: the menu itself already shows the resulting state.
-        let toggle = NSMenuItem(title: "切换降噪 / 通透", action: #selector(Buds.quickToggleFromMenu), keyEquivalent: "")
+        let toggle = NSMenuItem(title: L10n.t("切换降噪 / 通透"), action: #selector(Buds.quickToggleFromMenu), keyEquivalent: "")
         toggle.target = buds
         toggle.isEnabled = buds.canQuickNoiseControl
         menu.addItem(toggle)
@@ -25,7 +25,13 @@ final class QuickControlMenu {
         }
         menu.addItem(.separator())
         for level in ANCLevel.allCases {
-            let item = NSMenuItem(title: "降噪强度：\(level.label)", action: #selector(Buds.chooseANCLevel(_:)), keyEquivalent: "")
+            let item = NSMenuItem(
+                title: L10n.pick(
+                    zh: "降噪强度：\(level.label)",
+                    en: "ANC Depth: \(level.label)",
+                    ru: "Уровень ANC: \(level.label)"),
+                action: #selector(Buds.chooseANCLevel(_:)),
+                keyEquivalent: "")
             item.target = buds
             item.representedObject = level.rawValue
             item.state = buds.mode == .noiseCancellation && buds.ancLevel == level

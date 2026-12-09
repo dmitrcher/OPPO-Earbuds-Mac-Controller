@@ -26,12 +26,12 @@ struct DeviceHeaderView: View {
                 }
 
                 if !buds.isConnected {
-                    Button("连接") { buds.connect() }
+                    Button(L10n.t("连接")) { buds.connect() }
                         .buttonStyle(.glassProminent)
                         .controlSize(.small)
                         .disabled(
                             buds.isBusy || !buds.isPaired || buds.requiresDeviceSelection)
-                        .accessibilityLabel("连接耳机")
+                        .accessibilityLabel(L10n.t("连接耳机"))
                 }
 
                 moreButton
@@ -69,11 +69,17 @@ struct DeviceHeaderView: View {
             .menuIndicator(.hidden)
             .disabled(buds.isBusy)
             .layoutPriority(1)
-            .accessibilityLabel("选择耳机，当前为\(buds.name)")
+            .accessibilityLabel(L10n.pick(
+            zh: "选择耳机，当前为\(buds.name)",
+            en: "Select earbuds, currently \(buds.name)",
+            ru: "Выбрать наушники, сейчас \(buds.name)"))
         } else {
             deviceNameLabel(withChevron: false)
                 .layoutPriority(1)
-                .accessibilityLabel("设备名称，\(buds.name)")
+                .accessibilityLabel(L10n.pick(
+            zh: "设备名称，\(buds.name)",
+            en: "Device name, \(buds.name)",
+            ru: "Название устройства: \(buds.name)"))
         }
     }
 
@@ -106,7 +112,10 @@ struct DeviceHeaderView: View {
         .contentTransition(.opacity)
         .animation(MotionTokens.feedback, value: connectionSummary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("连接状态，\(connectionSummary)")
+        .accessibilityLabel(L10n.pick(
+            zh: "连接状态，\(connectionSummary)",
+            en: "Connection status, \(connectionSummary)",
+            ru: "Статус подключения: \(connectionSummary)"))
     }
 
     private var connectionColor: Color {
@@ -116,11 +125,11 @@ struct DeviceHeaderView: View {
     }
 
     private var connectionSummary: String {
-        if buds.requiresDeviceSelection { return "请选择设备" }
-        guard buds.isPaired else { return "未配对" }
-        if buds.isBusy { return buds.isConnected ? "正在断开" : "正在连接" }
-        guard buds.isConnected else { return "未连接" }
-        return "已连接"
+        if buds.requiresDeviceSelection { return L10n.t("请选择设备") }
+        guard buds.isPaired else { return L10n.t("未配对") }
+        if buds.isBusy { return buds.isConnected ? L10n.t("正在断开") : L10n.t("正在连接") }
+        guard buds.isConnected else { return L10n.t("未连接") }
+        return L10n.t("已连接")
     }
 
     private var moreButton: some View {
@@ -153,8 +162,8 @@ struct DeviceHeaderView: View {
         .contentShape(.rect)
         .onHover { isMoreHovered = $0 }
         .animation(MotionTokens.feedback, value: highlighted)
-        .accessibilityLabel("详情")
-        .help("详情")
+        .accessibilityLabel(L10n.t("详情"))
+        .help(L10n.t("详情"))
         .popover(
             isPresented: $isMorePresented,
             attachmentAnchor: .rect(.bounds),
@@ -172,7 +181,7 @@ private struct MoreOptionsView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: PanelDesignTokens.inspectorGroupSpacing) {
                 if buds.supportsDeviceInformation {
-                    inspectorGroup("设备") {
+                    inspectorGroup(L10n.t("设备")) {
                         deviceInformation
                         DeviceInformationRefreshButton(
                             state: buds.deviceInformationRefresh,
@@ -181,12 +190,12 @@ private struct MoreOptionsView: View {
                     }
                 }
 
-                inspectorGroup("连接") {
+                inspectorGroup(L10n.t("连接")) {
                     if buds.isConnected {
                         Button {
                             buds.disconnect()
                         } label: {
-                            Label("断开连接", systemImage: "power")
+                            Label(L10n.t("断开连接"), systemImage: "power")
                         }
                         .buttonStyle(.borderless)
                         .controlSize(.small)
@@ -195,7 +204,7 @@ private struct MoreOptionsView: View {
                         Button {
                             buds.connect()
                         } label: {
-                            Label("连接耳机", systemImage: "link")
+                            Label(L10n.t("连接耳机"), systemImage: "link")
                         }
                         .buttonStyle(.borderless)
                         .controlSize(.small)
@@ -205,48 +214,65 @@ private struct MoreOptionsView: View {
                     }
                 }
 
-                inspectorGroup("偏好") {
-                    settingRow("显示 Dock 图标", isOn: Binding(
+                inspectorGroup(L10n.t("偏好")) {
+                    HStack {
+                        Text(L10n.pick(zh: "语言", en: "Language", ru: "Язык"))
+                            .font(.callout)
+                        Spacer()
+                        Picker("", selection: Binding(
+                            get: { LocalizationStore.shared.language },
+                            set: { LocalizationStore.shared.language = $0 }))
+                        {
+                            ForEach(AppLanguage.allCases) { lang in
+                                Text(lang.displayName).tag(lang)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .controlSize(.small)
+                        .frame(maxWidth: 120)
+                    }
+                    settingRow(L10n.t("显示 Dock 图标"), isOn: Binding(
                         get: { buds.dockIconEnabled },
                         set: { buds.setDockIconEnabled($0) }))
-                        .help("关闭后仍可从菜单栏打开设置")
-                    settingRow("开机自动启动", isOn: Binding(
+                        .help(L10n.t("关闭后仍可从菜单栏打开设置"))
+                    settingRow(L10n.t("开机自动启动"), isOn: Binding(
                         get: { buds.launchesAtLogin },
                         set: { buds.setLaunchAtLogin($0) }))
-                    settingRow("低电量通知", isOn: Binding(
+                    settingRow(L10n.t("低电量通知"), isOn: Binding(
                         get: { buds.lowBatteryNotificationsEnabled },
                         set: { buds.setLowBatteryNotifications($0) }))
                 }
 
-                inspectorGroup("连接体验") {
-                    settingRow("连接状态浮窗", isOn: Binding(
+                inspectorGroup(L10n.t("连接体验")) {
+                    settingRow(L10n.t("连接状态浮窗"), isOn: Binding(
                         get: { buds.connectHUDEnabled },
                         set: { buds.setConnectHUDEnabled($0) }))
-                    settingRow("重新连接浮窗", isOn: Binding(
+                    settingRow(L10n.t("重新连接浮窗"), isOn: Binding(
                         get: { buds.reconnectHUDEnabled },
                         set: { buds.setReconnectHUDEnabled($0) }))
-                    settingRow("意外断开浮窗", isOn: Binding(
+                    settingRow(L10n.t("意外断开浮窗"), isOn: Binding(
                         get: { buds.unexpectedDisconnectHUDEnabled },
                         set: { buds.setUnexpectedDisconnectHUDEnabled($0) }))
                 }
 
-                inspectorGroup("菜单栏") {
-                    settingRow("显示 L / R / C 电量", isOn: Binding(
+                inspectorGroup(L10n.t("菜单栏")) {
+                    settingRow(L10n.t("显示 L / R / C 电量"), isOn: Binding(
                         get: { buds.menuBarBatteryEnabled },
                         set: { buds.setMenuBarBatteryEnabled($0) }))
-                        .help("耳机电量固定显示左右耳与充电盒；未读到的槽位显示 “—”，不会用合并电量推断。")
+                        .help(L10n.t("耳机电量固定显示左右耳与充电盒；未读到的槽位显示 “—”，不会用合并电量推断。"))
                 }
 
-                inspectorGroup("快速控制") {
+                inspectorGroup(L10n.t("快速控制")) {
                     HotKeyRecorderRow(buds: buds)
-                    Text("Option + 点击菜单栏图标始终可用；右键可打开完整菜单。")
+                    Text(L10n.t("Option + 点击菜单栏图标始终可用；右键可打开完整菜单。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: PanelDesignTokens.spacing8) {
                     HStack {
-                        Text("关于")
+                        Text(L10n.t("关于"))
                             .font(.system(
                                 size: PanelDesignTokens.inspectorGroupTitleSize,
                                 weight: .semibold))
@@ -258,7 +284,7 @@ private struct MoreOptionsView: View {
                         Button(WhatsNewView.title) { buds.showWhatsNew() }
                             .buttonStyle(.borderless)
                         Spacer()
-                        Button("退出") { NSApplication.shared.terminate(nil) }
+                        Button(L10n.t("退出")) { NSApplication.shared.terminate(nil) }
                             .buttonStyle(.borderless)
                             .foregroundStyle(.red)
                     }
@@ -293,12 +319,12 @@ private struct MoreOptionsView: View {
     private var deviceInformation: some View {
         switch buds.deviceInformationFeature {
         case .ready(let information):
-            LabeledContent("型号", value: information.modelIdentifier.value)
+            LabeledContent(L10n.t("型号"), value: information.modelIdentifier.value)
                 .font(.callout)
-            LabeledContent("固件", value: information.firmwareVersion.value)
+            LabeledContent(L10n.t("固件"), value: information.firmwareVersion.value)
                 .font(.callout)
         case .loading:
-            Label("正在读取设备信息…", systemImage: "arrow.triangle.2.circlepath")
+            Label(L10n.t("正在读取设备信息…"), systemImage: "arrow.triangle.2.circlepath")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         case .failed(let message):
@@ -311,7 +337,7 @@ private struct MoreOptionsView: View {
                     .foregroundStyle(.secondary)
             }
         case .unknown:
-            Text("设备信息尚未读取")
+            Text(L10n.t("设备信息尚未读取"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         case .unsupported:

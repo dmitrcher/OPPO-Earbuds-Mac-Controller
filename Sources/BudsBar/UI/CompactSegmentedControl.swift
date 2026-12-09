@@ -1,4 +1,5 @@
 import SwiftUI
+import BudsCore
 
 enum CompactSegmentSize {
     case primary
@@ -93,7 +94,7 @@ struct CompactSegmentedControl<Value: Hashable>: View {
                 ProgressView()
                     .controlSize(.mini)
                     .padding(.trailing, 8)
-                    .accessibilityLabel("正在同步")
+                    .accessibilityLabel(L10n.t("正在同步"))
                     .transition(.opacity.animation(MotionTokens.feedback))
             }
         }
@@ -191,7 +192,7 @@ struct CompactSegmentedControl<Value: Hashable>: View {
         .disabled(!isEnabled || isBusy || pendingValue != nil)
         .opacity(isEnabled ? 1 : 0.48)
         .accessibilityLabel(label(value))
-        .accessibilityValue(pending ? "正在同步" : (selected ? "已选中" : ""))
+        .accessibilityValue(pending ? L10n.t("正在同步") : (selected ? L10n.t("已选中") : ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

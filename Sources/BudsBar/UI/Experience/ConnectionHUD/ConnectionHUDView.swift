@@ -2,6 +2,7 @@
 // Hallmark · component: Connection HUD · genre: modern-minimal · tone: soft technical
 // States: hidden · compact · expanding · expanded · collapsing · dismissing
 import SwiftUI
+import BudsCore
 
 struct ConnectionHUDView: View {
     @ObservedObject var model: ConnectionHUDViewModel
@@ -137,7 +138,10 @@ struct ConnectionHUDView: View {
                             .contentTransition(.numericText())
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(item.accessibilityName)电量 \(level)%")
+                    .accessibilityLabel(L10n.pick(
+            zh: "\(item.accessibilityName)电量 \(level)%",
+            en: "\(item.accessibilityName) battery \(level)%",
+            ru: "\(item.accessibilityName): заряд \(level)%"))
                 }
             }
         }
@@ -191,9 +195,9 @@ struct ConnectionHUDView: View {
 
     private var eventTitle: String {
         switch model.event {
-        case .connected: "已连接"
-        case .reconnected: "已重新连接"
-        case .unexpectedDisconnected: "连接已断开"
+        case .connected: L10n.t("已连接")
+        case .reconnected: L10n.t("已重新连接")
+        case .unexpectedDisconnected: L10n.t("连接已断开")
         }
     }
 

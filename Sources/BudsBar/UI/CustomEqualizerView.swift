@@ -15,7 +15,7 @@ final class CustomEqualizerPanelController {
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 860, height: 560),
                         styleMask: [.titled, .closable, .utilityWindow],
                         backing: .buffered, defer: true)
-        panel.title = "自定义 EQ"
+        panel.title = L10n.t("自定义 EQ")
         panel.isReleasedWhenClosed = false
         panel.level = .floating
         panel.hidesOnDeactivate = false
@@ -91,11 +91,16 @@ struct CustomEqualizerView: View {
     }
 
     private var editorStatusText: String {
-        dirty ? "草稿未应用" : stale ? "耳机状态待更新" : baseline?.isSelected == true ? "使用中" : "未启用"
+        dirty ? L10n.t("草稿未应用") : stale ? L10n.t("耳机状态待更新") : baseline?.isSelected == true ? L10n.t("使用中") : L10n.t("未启用")
     }
 
     private var footerStatusText: String {
-        confirmDelete ? "删除“\(baseline?.name ?? "")”？此操作会移除耳机中的曲线。" : statusText
+        confirmDelete
+            ? L10n.pick(
+                zh: "删除“\(baseline?.name ?? "")”？此操作会移除耳机中的曲线。",
+                en: "Delete “\(baseline?.name ?? "")”? This removes the curve from your earbuds.",
+                ru: "Удалить «\(baseline?.name ?? "")»? Кривая будет удалена из наушников.")
+            : statusText
     }
 
     var body: some View {
@@ -125,7 +130,7 @@ struct CustomEqualizerView: View {
                         ? values.first { !ids.contains($0.id) && $0.hasSameContent(as: target) }
                         : values.first { $0.id == target.id }
                     load(selected ?? values.first { $0.isSelected } ?? values.first)
-                    rejection = action == .delete ? "已从耳机删除" : "耳机读回已确认"
+                    rejection = action == .delete ? L10n.t("已从耳机删除") : L10n.t("耳机读回已确认")
                 } else if !dirty {
                     load(values.first { $0.id == baseline?.id } ?? values.first { $0.isSelected } ?? values.first)
                 }
@@ -136,8 +141,8 @@ struct CustomEqualizerView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: PanelDesignTokens.spacing16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("自定义曲线").font(.headline)
-                Text("保存在耳机中").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("自定义曲线")).font(.headline)
+                Text(L10n.t("保存在耳机中")).font(.caption).foregroundStyle(.secondary)
             }
             ScrollView {
                 VStack(spacing: 6) {
@@ -152,7 +157,7 @@ struct CustomEqualizerView: View {
                                         .contentTransition(.opacity)
                                         .animation(feedbackAnimation, value: curve.name)
                                     if curve.isSelected {
-                                        Label("使用中", systemImage: "checkmark.circle.fill")
+                                        Label(L10n.t("使用中"), systemImage: "checkmark.circle.fill")
                                             .font(.caption2).foregroundStyle(.secondary)
                                     }
                                 }
@@ -169,13 +174,13 @@ struct CustomEqualizerView: View {
                         .accessibilityAddTraits(curve.id == baseline?.id ? .isSelected : [])
                     }
                     if creating {
-                        Label("新曲线 · 草稿", systemImage: "plus.circle")
+                        Label(L10n.t("新曲线 · 草稿"), systemImage: "plus.circle")
                             .font(.subheadline).foregroundStyle(Color.accentColor)
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                             .background(EQEditorDesign.selection, in: RoundedRectangle(cornerRadius: 9))
                     }
                     Divider().padding(.vertical, 6)
-                    Text("Mac 本地方案").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.t("Mac 本地方案")).font(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(localSchemes) { scheme in
                         HStack(spacing: 4) {
@@ -184,31 +189,34 @@ struct CustomEqualizerView: View {
                                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .disabled(busy || dirty || confirmDelete)
-                            .help("载入为新增草稿，不会写入耳机")
+                            .help(L10n.t("载入为新增草稿，不会写入耳机"))
                             Button(role: .destructive) { deleteLocal(scheme) } label: {
                                 Image(systemName: "trash")
                             }
-                            .accessibilityLabel("删除本地方案：\(scheme.name)")
-                            .help("仅删除 Mac 上的方案，保留当前草稿")
+                            .accessibilityLabel(L10n.pick(
+                            zh: "删除本地方案：\(scheme.name)",
+                            en: "Delete local preset: \(scheme.name)",
+                            ru: "Удалить локальный пресет: \(scheme.name)"))
+                            .help(L10n.t("仅删除 Mac 上的方案，保留当前草稿"))
                         }
                         .buttonStyle(.borderless).padding(.vertical, 5)
                     }
                     if let localError {
                         Text(localError).font(.caption).foregroundStyle(.red)
-                        Button("重读本地方案", action: reloadLocalSchemes)
+                        Button(L10n.t("重读本地方案"), action: reloadLocalSchemes)
                     }
                 }
             }
             if dirty {
-                Text("应用或放弃草稿后，可切换曲线。本地保存不会应用到耳机。")
+                Text(L10n.t("应用或放弃草稿后，可切换曲线。本地保存不会应用到耳机。"))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Button(action: newCurve) {
-                Label("新增曲线", systemImage: "plus").frame(maxWidth: .infinity)
+                Label(L10n.t("新增曲线"), systemImage: "plus").frame(maxWidth: .infinity)
             }
             .controlSize(.large).disabled(busy || dirty || confirmDelete)
             Button { buds.refreshCustomEqualizer() } label: {
-                Label("重新读取", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+                Label(L10n.t("重新读取"), systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
             }
             .disabled(busy || !buds.isControlChannelOpen || buds.customEqualizerFeature == .loading)
         }
@@ -220,11 +228,11 @@ struct CustomEqualizerView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .bottom, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("曲线名称").font(.caption).foregroundStyle(.secondary)
-                    TextField("例如：日常听歌", text: $name)
+                    Text(L10n.t("曲线名称")).font(.caption).foregroundStyle(.secondary)
+                    TextField(L10n.t("例如：日常听歌"), text: $name)
                         .font(.system(size: 20, weight: .semibold))
                         .textFieldStyle(.plain).disabled(busy || confirmDelete)
-                        .accessibilityLabel("曲线名称")
+                        .accessibilityLabel(L10n.t("曲线名称"))
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 4) {
@@ -236,7 +244,7 @@ struct CustomEqualizerView: View {
                         Image(systemName: dirty ? "pencil.circle" : !stale && baseline?.isSelected == true ? "checkmark.circle.fill" : "circle")
                     }
                     if savedLocally {
-                        Text("本地已保存").foregroundStyle(Color.accentColor)
+                        Text(L10n.t("本地已保存")).foregroundStyle(Color.accentColor)
                             .allowsHitTesting(false)
                             .accessibilityHidden(!savedLocally)
                             .transition(.opacity.animation(feedbackAnimation))
@@ -246,15 +254,15 @@ struct CustomEqualizerView: View {
             }
             Divider()
             HStack {
-                Text("十段均衡器").font(.headline)
-                Text("±6 dB · 每步 1 dB").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("十段均衡器")).font(.headline)
+                Text(L10n.t("±6 dB · 每步 1 dB")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("全部归零") { draft = Array(repeating: 0, count: 10) }
+                Button(L10n.t("全部归零")) { draft = Array(repeating: 0, count: 10) }
                     .disabled(busy || confirmDelete || draft.allSatisfy { $0 == 0 })
             }
             EQCurvePreview(gains: draft)
                 .frame(height: 40)
-                .accessibilityLabel("增益曲线预览")
+                .accessibilityLabel(L10n.t("增益曲线预览"))
             HStack(alignment: .top, spacing: 0) {
                 VStack {
                     Text("dB")
@@ -275,8 +283,11 @@ struct CustomEqualizerView: View {
                                 .frame(width: 38, height: 24)
                         }
                         .buttonStyle(.borderless)
-                        .help("点击将此频段归零")
-                        .accessibilityLabel("\(CustomEqualizer.bandFrequencies[index]) Hz 归零")
+                        .help(L10n.t("点击将此频段归零"))
+                        .accessibilityLabel(L10n.pick(
+                            zh: "\(CustomEqualizer.bandFrequencies[index]) Hz 归零",
+                            en: "Reset \(CustomEqualizer.bandFrequencies[index]) Hz to 0 dB",
+                            ru: "Сбросить \(CustomEqualizer.bandFrequencies[index]) Гц в 0 дБ"))
                         EQBandSlider(value: $draft[index], frequency: CustomEqualizer.bandFrequencies[index])
                             .frame(width: 36, height: 150)
                         Text(EQEditorDesign.frequencyLabel(CustomEqualizer.bandFrequencies[index]))
@@ -287,7 +298,7 @@ struct CustomEqualizerView: View {
                 }
             }
             HStack {
-                Text("低频"); Spacer(); Text("中频"); Spacer(); Text("高频 · Hz")
+                Text(L10n.t("低频")); Spacer(); Text(L10n.t("中频")); Spacer(); Text(L10n.t("高频 · Hz"))
             }
             .font(.caption).foregroundStyle(.secondary).padding(.leading, 24)
         }
@@ -297,25 +308,25 @@ struct CustomEqualizerView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Image(systemName: "slider.vertical.3").font(.system(size: 32)).foregroundStyle(.secondary)
-            Text("从一条平直曲线开始").font(.title3.weight(.semibold))
-            Text("十个频段，按你的听感调整。")
+            Text(L10n.t("从一条平直曲线开始")).font(.title3.weight(.semibold))
+            Text(L10n.t("十个频段，按你的听感调整。"))
                 .font(.subheadline).foregroundStyle(.secondary)
-            Button("新增本地草稿", action: newCurve).controlSize(.large).disabled(busy)
+            Button(L10n.t("新增本地草稿"), action: newCurve).controlSize(.large).disabled(busy)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 100)
     }
 
     private var statusText: String {
-        if busy { return "正在同步，等待耳机确认…" }
-        if !buds.isControlChannelOpen { return "耳机已断开；可在 Mac 保存和载入方案，连接后再应用。" }
-        if case .loading = buds.customEqualizerFeature { return "正在读取耳机曲线…" }
+        if busy { return L10n.t("正在同步，等待耳机确认…") }
+        if !buds.isControlChannelOpen { return L10n.t("耳机已断开；可在 Mac 保存和载入方案，连接后再应用。") }
+        if case .loading = buds.customEqualizerFeature { return L10n.t("正在读取耳机曲线…") }
         if case .failed(let message) = buds.customEqualizerFeature { return message }
-        if stale { return "耳机曲线已变化，请放弃草稿后重新选择。" }
-        if (baseline != nil || creating) && target?.writePayload == nil { return "请输入曲线名称（UTF-8 最多 212 字节）。" }
+        if stale { return L10n.t("耳机曲线已变化，请放弃草稿后重新选择。") }
+        if (baseline != nil || creating) && target?.writePayload == nil { return L10n.t("请输入曲线名称（UTF-8 最多 212 字节）。") }
         if let message = buds.operations[.equalizer]?.phase.message { return message }
-        if let rejection, rejection != "已从耳机删除", rejection != "耳机读回已确认" { return rejection }
-        if dirty { return savedLocally ? "已保存到 Mac；草稿尚未应用到耳机。" : "草稿尚未应用；可保存到 Mac，关闭会丢弃未保存的草稿。" }
-        return rejection ?? buds.operations[.equalizer]?.phase.message ?? "拖动推子调节，方向键微调；点击数值归零。"
+        if let rejection, rejection != L10n.t("已从耳机删除"), rejection != L10n.t("耳机读回已确认") { return rejection }
+        if dirty { return savedLocally ? L10n.t("已保存到 Mac；草稿尚未应用到耳机。") : L10n.t("草稿尚未应用；可保存到 Mac，关闭会丢弃未保存的草稿。") }
+        return rejection ?? buds.operations[.equalizer]?.phase.message ?? L10n.t("拖动推子调节，方向键微调；点击数值归零。")
     }
 
     private var footer: some View {
@@ -332,25 +343,25 @@ struct CustomEqualizerView: View {
             // button would retain its hit area and accessibility during removal.
             HStack(spacing: 12) {
                 if confirmDelete, let baseline {
-                    Button("确认删除", role: .destructive) { send(.delete, target: baseline); confirmDelete = false }
+                    Button(L10n.t("确认删除"), role: .destructive) { send(.delete, target: baseline); confirmDelete = false }
                         .disabled(!ready || stale)
-                    Button("取消") { confirmDelete = false }
+                    Button(L10n.t("取消")) { confirmDelete = false }
                 } else {
                     if baseline != nil && !creating {
                         Button(role: .destructive) { confirmDelete = true } label: {
-                            Label("删除", systemImage: "trash")
+                            Label(L10n.t("删除"), systemImage: "trash")
                         }.disabled(!ready || dirty || stale)
                     }
                     Spacer()
                     if dirty || stale {
-                        Button("放弃修改") {
+                        Button(L10n.t("放弃修改")) {
                             load(curves.first { $0.id == baseline?.id } ?? curves.first { $0.isSelected } ?? curves.first)
                         }.disabled(busy)
                     }
                     if baseline != nil || creating {
-                        Button(savedLocally ? "本地已保存" : "保存到 Mac") { saveLocal() }
+                        Button(savedLocally ? L10n.t("本地已保存") : L10n.t("保存到 Mac")) { saveLocal() }
                             .disabled(busy || target?.writePayload == nil || savedLocally || localError != nil)
-                        Button(creating ? "新增并启用" : dirty ? "保存并启用" : baseline?.isSelected == true ? "已启用" : "启用曲线") {
+                        Button(creating ? L10n.t("新增并启用") : dirty ? L10n.t("保存并启用") : baseline?.isSelected == true ? L10n.t("已启用") : L10n.t("启用曲线")) {
                             guard let target else { return }
                             send(creating ? .create : .update, target: target)
                         }
@@ -370,7 +381,10 @@ struct CustomEqualizerView: View {
         submitted = nil
         baseline = nil
         creating = true
-        name = "自定义 \(curves.count + 1)"
+        name = L10n.pick(
+            zh: "自定义 \(curves.count + 1)",
+            en: "Custom \(curves.count + 1)",
+            ru: "Свой \(curves.count + 1)")
         draft = Array(repeating: 0, count: 10)
         rejection = nil
         confirmDelete = false
@@ -382,7 +396,7 @@ struct CustomEqualizerView: View {
             rejection = nil
         } else {
             submitted = nil
-            rejection = "提交未被接受，请重新读取并核对曲线"
+            rejection = L10n.t("提交未被接受，请重新读取并核对曲线")
         }
     }
 
@@ -470,7 +484,10 @@ struct EQBandSlider: NSViewRepresentable {
         context.coordinator.value = $value
         slider.doubleValue = Double(value)
         slider.isEnabled = isEnabled
-        slider.setAccessibilityLabel("\(frequency) Hz 增益，单位 dB")
+        slider.setAccessibilityLabel(L10n.pick(
+            zh: "\(frequency) Hz 增益，单位 dB",
+            en: "\(frequency) Hz gain in dB",
+            ru: "Усиление \(frequency) Гц в дБ"))
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(value: $value) }

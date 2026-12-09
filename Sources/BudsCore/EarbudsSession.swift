@@ -147,10 +147,10 @@ public final class EarbudsSession {
                         self.observe(.equalizer, matches: matches, readbackID: readbackID, isReadback: true)
                     }
                 } else {
-                    self.state.customEqualizerFeature = .failed("暂不支持这份自定义曲线数据")
+                    self.state.customEqualizerFeature = .failed(L10n.t("暂不支持这份自定义曲线数据"))
                 }
             case .failure(.cancelled): self.state.customEqualizerFeature = .unknown
-            case .failure: self.state.customEqualizerFeature = .failed("读取自定义曲线失败")
+            case .failure: self.state.customEqualizerFeature = .failed(L10n.t("读取自定义曲线失败"))
             }
             self.onStateChange?()
         }
@@ -167,20 +167,23 @@ public final class EarbudsSession {
     }
 
     public func customEqualizerRejection(_ baseline: CustomEqualizer, gains: [Int8]) -> String? {
-        guard connectionState == .ready else { return "控制连接未就绪，请等待连接完成" }
-        guard profile == .encoAir5Pro else { return "当前型号不支持自定义 EQ 写入" }
+        guard connectionState == .ready else { return L10n.t("控制连接未就绪，请等待连接完成") }
+        guard profile == .encoAir5Pro else { return L10n.t("当前型号不支持自定义 EQ 写入") }
         guard state.operations[.equalizer]?.phase.isPending != true else {
-            return "上一项 EQ 操作尚未结束，请稍候"
+            return L10n.t("上一项 EQ 操作尚未结束，请稍候")
         }
         guard case .ready(let curves) = state.customEqualizerFeature, curves.contains(baseline) else {
-            return "耳机曲线已变化或尚未读完，请重新读取并核对草稿"
+            return L10n.t("耳机曲线已变化或尚未读完，请重新读取并核对草稿")
         }
         guard let target = baseline.replacingGains(gains) else {
-            return "需要 10 个频段，每段必须在 −6～+6 dB 内"
+            return L10n.t("需要 10 个频段，每段必须在 −6～+6 dB 内")
         }
         guard target.writePayload != nil else {
             let format = baseline.prefix.map { String(format: "%02X", $0) }.joined(separator: " ")
-            return "当前曲线格式尚未验证写入（前缀 \(format)），已阻止发送"
+            return L10n.pick(
+                zh: "当前曲线格式尚未验证写入（前缀 \(format)），已阻止发送",
+                en: "Unverified curve format (prefix \(format)); send blocked",
+                ru: "Непроверенный формат кривой (префикс \(format)); отправка заблокирована")
         }
         return nil
     }
@@ -612,7 +615,7 @@ public final class EarbudsSession {
             case .success(let frame):
                 let updates = BudsProtocol.interpretBatteryResponse(frame, profile: self.profile)
                 if updates.isEmpty {
-                    self.state.batteryFeature = .failed("电量响应格式异常")
+                    self.state.batteryFeature = .failed(L10n.t("电量响应格式异常"))
                     self.onStateChange?()
                 } else {
                     self.apply(updates)
@@ -623,7 +626,7 @@ public final class EarbudsSession {
                 if case .ready = self.state.batteryFeature {
                     return
                 }
-                self.state.batteryFeature = .failed("读取电量失败")
+                self.state.batteryFeature = .failed(L10n.t("读取电量失败"))
                 self.onStateChange?()
             }
         }) else {
@@ -656,11 +659,11 @@ public final class EarbudsSession {
                 let updates = BudsProtocol.interpretDeviceInformationResponse(
                     frame, profile: self.profile)
                 if updates.isEmpty {
-                    self.state.deviceInformationRefresh = .failed("设备信息响应格式异常")
+                    self.state.deviceInformationRefresh = .failed(L10n.t("设备信息响应格式异常"))
                     switch self.state.deviceInformationFeature {
                     case .ready: break
                     default:
-                        self.state.deviceInformationFeature = .failed("设备信息响应格式异常")
+                        self.state.deviceInformationFeature = .failed(L10n.t("设备信息响应格式异常"))
                     }
                     self.onStateChange?()
                 } else {
@@ -674,11 +677,11 @@ public final class EarbudsSession {
                 }
                 self.onStateChange?()
             case .failure:
-                self.state.deviceInformationRefresh = .failed("读取设备信息失败")
+                self.state.deviceInformationRefresh = .failed(L10n.t("读取设备信息失败"))
                 switch self.state.deviceInformationFeature {
                 case .ready: break
                 default:
-                    self.state.deviceInformationFeature = .failed("读取设备信息失败")
+                    self.state.deviceInformationFeature = .failed(L10n.t("读取设备信息失败"))
                 }
                 self.onStateChange?()
             }
@@ -714,12 +717,12 @@ public final class EarbudsSession {
                 let updates = BudsProtocol.interpretEqualizerResponse(
                     frame, profile: self.profile)
                 if updates.isEmpty {
-                    self.state.soundRefresh[.equalizer] = .failed("均衡器响应格式异常")
+                    self.state.soundRefresh[.equalizer] = .failed(L10n.t("均衡器响应格式异常"))
                     if case .ready = self.state.equalizerFeature {
                         self.onStateChange?()
                         return
                     }
-                    self.state.equalizerFeature = .failed("均衡器响应格式异常")
+                    self.state.equalizerFeature = .failed(L10n.t("均衡器响应格式异常"))
                     self.onStateChange?()
                 } else {
                     self.state.soundRefresh[.equalizer] = .idle
@@ -729,12 +732,12 @@ public final class EarbudsSession {
                 self.state.soundRefresh[.equalizer] = .idle
                 return
             case .failure:
-                self.state.soundRefresh[.equalizer] = .failed("读取均衡器失败")
+                self.state.soundRefresh[.equalizer] = .failed(L10n.t("读取均衡器失败"))
                 if case .ready = self.state.equalizerFeature {
                     self.onStateChange?()
                     return
                 }
-                self.state.equalizerFeature = .failed("读取均衡器失败")
+                self.state.equalizerFeature = .failed(L10n.t("读取均衡器失败"))
                 self.onStateChange?()
             }
         }) else {
@@ -770,12 +773,12 @@ public final class EarbudsSession {
                 let updates = BudsProtocol.interpretGameModeResponse(
                     frame, profile: self.profile)
                 if updates.isEmpty {
-                    self.state.soundRefresh[.gameMode] = .failed("游戏模式响应格式异常")
+                    self.state.soundRefresh[.gameMode] = .failed(L10n.t("游戏模式响应格式异常"))
                     if case .ready = self.state.gameModeFeature {
                         self.onStateChange?()
                         return
                     }
-                    self.state.gameModeFeature = .failed("游戏模式响应格式异常")
+                    self.state.gameModeFeature = .failed(L10n.t("游戏模式响应格式异常"))
                     self.onStateChange?()
                 } else {
                     self.state.soundRefresh[.gameMode] = .idle
@@ -785,12 +788,12 @@ public final class EarbudsSession {
                 self.state.soundRefresh[.gameMode] = .idle
                 return
             case .failure:
-                self.state.soundRefresh[.gameMode] = .failed("读取游戏模式失败")
+                self.state.soundRefresh[.gameMode] = .failed(L10n.t("读取游戏模式失败"))
                 if case .ready = self.state.gameModeFeature {
                     self.onStateChange?()
                     return
                 }
-                self.state.gameModeFeature = .failed("读取游戏模式失败")
+                self.state.gameModeFeature = .failed(L10n.t("读取游戏模式失败"))
                 self.onStateChange?()
             }
         }) else {

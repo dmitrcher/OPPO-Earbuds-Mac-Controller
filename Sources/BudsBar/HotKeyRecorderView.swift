@@ -16,7 +16,7 @@ struct HotKeyRecorderRow: View {
     var body: some View {
         HStack(spacing: PanelDesignTokens.spacing12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("切换降噪 / 通透")
+                Text(L10n.t("切换降噪 / 通透"))
                     .font(.callout)
                 Text(note ?? detail)
                     .font(.caption)
@@ -24,12 +24,12 @@ struct HotKeyRecorderRow: View {
             }
             Spacer(minLength: PanelDesignTokens.spacing8)
             Button(action: toggleRecording) {
-                Text(isRecording ? "按下组合键…" : (buds.quickNoiseHotKey?.displayText ?? "未设置"))
+                Text(isRecording ? L10n.t("按下组合键…") : (buds.quickNoiseHotKey?.displayText ?? L10n.t("未设置")))
                     .frame(minWidth: 54)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .help(isRecording ? "按 Esc 取消，按 Delete 清除" : "点击后按下新的组合键")
+            .help(isRecording ? L10n.t("按 Esc 取消，按 Delete 清除") : L10n.t("点击后按下新的组合键"))
 
             if buds.quickNoiseHotKey != nil, !isRecording {
                 Button(action: clear) {
@@ -37,7 +37,7 @@ struct HotKeyRecorderRow: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("清除快捷键")
+                .help(L10n.t("清除快捷键"))
             }
         }
         .onDisappear(perform: stopRecording)
@@ -45,8 +45,8 @@ struct HotKeyRecorderRow: View {
 
     private var detail: String {
         buds.quickNoiseHotKey == nil
-            ? "需要 Command、Option 或 Control"
-            : "在任意应用中切换降噪与通透"
+            ? L10n.t("需要 Command、Option 或 Control")
+            : L10n.t("在任意应用中切换降噪与通透")
     }
 
     private func toggleRecording() {
@@ -89,11 +89,11 @@ struct HotKeyRecorderRow: View {
             keyCode: UInt32(event.keyCode),
             modifiers: Self.carbonModifiers(from: event.modifierFlags))
         guard definition.isValid else {
-            note = "至少需要一个 Command、Option 或 Control 修饰键"
+            note = L10n.t("至少需要一个 Command、Option 或 Control 修饰键")
             return nil
         }
         guard buds.setQuickNoiseHotKey(definition) else {
-            note = buds.quickHotKeyRejection ?? "无法注册该组合键"
+            note = buds.quickHotKeyRejection ?? L10n.t("无法注册该组合键")
             return nil
         }
         stopRecording()

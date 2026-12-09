@@ -419,9 +419,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItemTooltip: String {
         let state: String
         if buds.isBusy {
-            state = buds.isConnected ? "正在断开" : "正在连接"
+            state = buds.isConnected ? L10n.t("正在断开") : L10n.t("正在连接")
         } else {
-            state = buds.isConnected ? "已连接" : "未连接"
+            state = buds.isConnected ? L10n.t("已连接") : L10n.t("未连接")
         }
         var parts = [buds.name, state]
         if let battery = buds.menuBarBatteryPresentation.tooltip {

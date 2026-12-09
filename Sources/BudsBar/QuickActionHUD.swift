@@ -190,12 +190,20 @@ private struct QuickActionHUDView: View {
     private var text: String {
         switch feedback {
         case .waitingForMode:
-            return "正在读取当前模式…"
+            return L10n.t("正在读取当前模式…")
         case .submitted:
-            return "正在切换降噪模式…"
+            return L10n.t("正在切换降噪模式…")
         case .confirmed(let mode, let level):
-            guard mode == .noiseCancellation, let level else { return "已切换到 \(mode.label)" }
-            return "已切换到 \(mode.label) · \(level.label)"
+            guard mode == .noiseCancellation, let level else {
+                return L10n.pick(
+                    zh: "已切换到 \(mode.label)",
+                    en: "Switched to \(mode.label)",
+                    ru: "Включён режим: \(mode.label)")
+            }
+            return L10n.pick(
+                zh: "已切换到 \(mode.label) · \(level.label)",
+                en: "Switched to \(mode.label) · \(level.label)",
+                ru: "Включён режим: \(mode.label) · \(level.label)")
         case .failed(let message):
             return message
         }

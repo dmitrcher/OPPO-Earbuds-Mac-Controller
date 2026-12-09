@@ -66,7 +66,7 @@ import Testing
         let h = Harness()
         #expect(h.start())
         h.clock.advance(by: 2.5)
-        #expect(h.session.state.deviceInformationRefresh == .failed("读取设备信息失败"))
+        #expect(h.session.state.deviceInformationRefresh == .failed(L10n.t("读取设备信息失败")))
         #expect(h.session.state.deviceInformationFeature == .ready(Harness.information))
     }
 
@@ -74,7 +74,7 @@ import Testing
         let h = Harness()
         #expect(h.start())
         h.reply(valid: false)
-        #expect(h.session.state.deviceInformationRefresh == .failed("设备信息响应格式异常"))
+        #expect(h.session.state.deviceInformationRefresh == .failed(L10n.t("设备信息响应格式异常")))
         #expect(h.session.state.deviceInformationFeature == .ready(Harness.information))
     }
 
@@ -129,7 +129,7 @@ import Testing
         #expect(buds.deviceInformationRefresh == .loading)
         #expect(!buds.refreshDeviceInformation())
         h.reply(valid: false)
-        #expect(buds.deviceInformationRefresh == .failed("设备信息响应格式异常"))
+        #expect(buds.deviceInformationRefresh == .failed(L10n.t("设备信息响应格式异常")))
         #expect(buds.deviceInformationFeature == .ready(Harness.information))
     }
 }

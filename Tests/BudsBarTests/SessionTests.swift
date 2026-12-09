@@ -476,7 +476,7 @@ final class SessionTests: XCTestCase {
         transport.receive("aa 0b 00 00 0d 81 \(String(format: "%02x", sequence)) 04 00 00 01 06 02")
         XCTAssertEqual(session.state.pendingGameMode, false)
         XCTAssertEqual(session.state.gameModeFeature, .ready(true))
-        XCTAssertEqual(session.state.soundRefresh[.gameMode], .failed("游戏模式响应格式异常"))
+        XCTAssertEqual(session.state.soundRefresh[.gameMode], .failed(L10n.t("游戏模式响应格式异常")))
         clock.advance(by: 3)
         XCTAssertNil(session.state.pendingGameMode)
         XCTAssertEqual(session.state.gameModeFeature, .ready(true))
@@ -587,7 +587,7 @@ final class SessionTests: XCTestCase {
 
         XCTAssertEqual(
             session.state.deviceInformationFeature,
-            .failed("设备信息响应格式异常"))
+            .failed(L10n.t("设备信息响应格式异常")))
     }
 
     func testAir5ChargingBitTurnsOnAndOffWithoutChangingLevel() {
@@ -668,7 +668,7 @@ final class SessionTests: XCTestCase {
 
         XCTAssertTrue(session.retryBatterySync())
         transport.receive("aa 0b 00 00 06 81 02 04 00 00 02 01 64")
-        XCTAssertEqual(session.state.batteryFeature, .failed("电量响应格式异常"))
+        XCTAssertEqual(session.state.batteryFeature, .failed(L10n.t("电量响应格式异常")))
 
         XCTAssertTrue(session.retryBatterySync())
         let deviceQueryCompleted = expectation(description: "queued device information query completed")

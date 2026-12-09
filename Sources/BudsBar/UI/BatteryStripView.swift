@@ -11,9 +11,9 @@ struct BatteryStripView: View {
             let earState = EarStatePresentation(placement: buds.placement)
             if earState.left != nil || earState.right != nil {
                 HStack {
-                    Text(earState.left ?? "左耳 · 状态待确认")
+                    Text(earState.left ?? L10n.t("左耳 · 状态待确认"))
                     Spacer()
-                    Text(earState.right ?? "右耳 · 状态待确认")
+                    Text(earState.right ?? L10n.t("右耳 · 状态待确认"))
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -40,9 +40,14 @@ struct BatteryStripView: View {
         let isCharging = item.reading.isCharging == true
         let isStowed = item.placement == .inCase
         let accessibilityDescription = level.map {
-            "\(item.accessibilityName)电量\($0)%\(isCharging ? "，正在充电" : "")"
-                + (isStowed ? "，位于充电盒内" : "")
-        } ?? "\(item.accessibilityName)电量未知"
+            L10n.pick(
+                zh: "\(item.accessibilityName)电量\($0)%\(isCharging ? "，正在充电" : "")\(isStowed ? "，位于充电盒内" : "")",
+                en: "\(item.accessibilityName) battery \($0)%\(isCharging ? ", charging" : "")\(isStowed ? ", in case" : "")",
+                ru: "\(item.accessibilityName): заряд \($0)%\(isCharging ? ", заряжается" : "")\(isStowed ? ", в кейсе" : "")")
+        } ?? L10n.pick(
+            zh: "\(item.accessibilityName)电量未知",
+            en: "\(item.accessibilityName) battery unknown",
+            ru: "\(item.accessibilityName): заряд неизвестен")
 
         return VStack(alignment: .leading, spacing: PanelDesignTokens.spacing4) {
             HStack(spacing: PanelDesignTokens.spacing4) {
@@ -104,7 +109,7 @@ struct BatteryStripView: View {
         case .loading:
             HStack(spacing: PanelDesignTokens.spacing8) {
                 ProgressView().controlSize(.small)
-                Text("正在读取电量…")
+                Text(L10n.t("正在读取电量…"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -116,7 +121,7 @@ struct BatteryStripView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 Spacer(minLength: PanelDesignTokens.spacing8)
-                Button("重试") { buds.refreshBattery(force: true) }
+                Button(L10n.t("重试")) { buds.refreshBattery(force: true) }
                     .controlSize(.small)
             }
         case .ready, .unknown, .unsupported:

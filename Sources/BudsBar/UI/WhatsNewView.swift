@@ -1,11 +1,14 @@
 import SwiftUI
+import BudsCore
 
 struct WhatsNewView: View {
     /// One width for every release panel, so the copy wraps predictably instead of being
     /// squeezed into a fixed window height.
     static let contentWidth: CGFloat = 400
     static let version = "1.6"
-    static let title = "v\(version) 新功能"
+    static var title: String {
+        L10n.pick(zh: "v\(version) 新功能", en: "What's New in v\(version)", ru: "Что нового в v\(version)")
+    }
 
     let dismiss: () -> Void
 
@@ -16,19 +19,19 @@ struct WhatsNewView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Self.title)
                         .font(.title2.weight(.semibold))
-                    Text("反馈更清楚，操作更连贯")
+                    Text(L10n.t("反馈更清楚，操作更连贯"))
                         .foregroundStyle(.secondary)
                 }
             }
 
-            feature("清楚的操作反馈", symbol: "checkmark.circle", detail: "等待、成功和失败分别提示；耳机确认后才更新选中状态。")
-            feature("连贯的连接浮窗", symbol: "rectangle.on.rectangle", detail: "连续事件原位衔接，鼠标悬停可继续阅读；过时提示及时撤下。")
-            feature("EQ 触觉刻度", symbol: "slider.vertical.3", detail: "支持的触控板上，拖动跨过刻度会有触觉反馈，归零使用不同触感。")
-            feature("减少动态效果", symbol: "accessibility", detail: "跟随系统设置，以简短淡入淡出替代自定义移动、缩放和弹性形变。")
+            feature(L10n.t("清楚的操作反馈"), symbol: "checkmark.circle", detail: L10n.t("等待、成功和失败分别提示；耳机确认后才更新选中状态。"))
+            feature(L10n.t("连贯的连接浮窗"), symbol: "rectangle.on.rectangle", detail: L10n.t("连续事件原位衔接，鼠标悬停可继续阅读；过时提示及时撤下。"))
+            feature(L10n.t("EQ 触觉刻度"), symbol: "slider.vertical.3", detail: L10n.t("支持的触控板上，拖动跨过刻度会有触觉反馈，归零使用不同触感。"))
+            feature(L10n.t("减少动态效果"), symbol: "accessibility", detail: L10n.t("跟随系统设置，以简短淡入淡出替代自定义移动、缩放和弹性形变。"))
 
             HStack {
                 Spacer()
-                Button("知道了", action: dismiss)
+                Button(L10n.t("知道了"), action: dismiss)
                     .keyboardShortcut(.defaultAction)
             }
         }

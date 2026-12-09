@@ -195,15 +195,19 @@ final class PresentationTests: XCTestCase {
             placement: EarbudsPlacementState())
 
         XCTAssertEqual(presentation.items.map(\.kind), [.combined])
-        XCTAssertEqual(presentation.items.first?.label, "耳机")
+        XCTAssertEqual(presentation.items.first?.label, L10n.t("耳机"))
         XCTAssertNil(presentation.menuBarPercentage)
     }
 
     func testEarStateIsIndependentOfBatteryAndDoesNotClaimWornOrCharging() {
         let state = EarStatePresentation(placement: EarbudsPlacementState(
             left: .inCase, right: .inUse))
-        XCTAssertEqual(state.left, "左耳 · 盒内")
-        XCTAssertEqual(state.right, "右耳 · 盒外")
+        XCTAssertEqual(
+            state.left,
+            L10n.pick(zh: "左耳 · 盒内", en: "Left · In Case", ru: "Левый · В кейсе"))
+        XCTAssertEqual(
+            state.right,
+            L10n.pick(zh: "右耳 · 盒外", en: "Right · Out of Case", ru: "Правый · Вне кейса"))
         let unknown = EarStatePresentation(placement: EarbudsPlacementState())
         XCTAssertNil(unknown.left)
         XCTAssertNil(unknown.right)
@@ -251,7 +255,7 @@ final class PresentationTests: XCTestCase {
         // The case has no reading of its own, so it is absent from both lines and tooltip.
         XCTAssertEqual(presentation.text, "L —\nR 81%")
         XCTAssertFalse(presentation.text?.contains("C ") == true)
-        XCTAssertFalse(presentation.tooltip?.contains("充电盒") == true)
+        XCTAssertFalse(presentation.tooltip?.contains(L10n.t("充电盒")) == true)
     }
 
     func testMenuBarBatteryKeepsPartialFreshSlotsAndMarksStaleOrUnknownAsDash() {
@@ -261,8 +265,9 @@ final class PresentationTests: XCTestCase {
             .enclosure: BatterySlotObservation(reading: nil, generation: 1, observedAt: 40)
         ], generation: 1, now: 46)
         XCTAssertEqual(presentation.text, "L 0%\nR —")
-        XCTAssertTrue(presentation.tooltip?.contains("左耳 0%") == true)
-        XCTAssertTrue(presentation.tooltip?.contains("右耳 未知") == true)
+        XCTAssertTrue(presentation.tooltip?.contains("\(L10n.t("左耳")) 0%") == true)
+        XCTAssertTrue(presentation.tooltip?.contains(
+            L10n.pick(zh: "右耳 未知", en: "Right Unknown", ru: "Правый: неизвестно")) == true)
     }
 
     func testMenuBarBatteryOnlyShowsLightningForExplicitChargingTrue() {
@@ -288,7 +293,7 @@ final class PresentationTests: XCTestCase {
             .enclosure: BatterySlotObservation(reading: BatteryReading(level: 42), generation: 1, observedAt: 0)
         ], generation: 1, now: 0)
         XCTAssertEqual(withCase.text, "L 100%\nR 96%  C 42%")
-        XCTAssertTrue(withCase.tooltip?.contains("充电盒 42%") == true)
+        XCTAssertTrue(withCase.tooltip?.contains("\(L10n.t("充电盒")) 42%") == true)
     }
 
     /// Regression guard: the readout owns the real status-button height, and the ink itself
