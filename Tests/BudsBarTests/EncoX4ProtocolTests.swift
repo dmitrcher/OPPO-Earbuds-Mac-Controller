@@ -119,5 +119,20 @@ final class EncoX4ProtocolTests: XCTestCase {
             opcode: BudsProtocol.opcodeNoiseModeResponse, sequence: 8,
             payload: [0x00, 0x02, 0x03, 0x06, 0x00], raw: [])
         XCTAssertEqual(X4Protocol.decodeNoiseCycleResponse(cycleFrame), [.anc, .transparency])
+
+        // Wear in-ear detection (0x07 = in ear, 0x05 = out of case not in ear, 0x04 = in case)
+        let wearEvent = BudsProtocol.Frame(
+            opcode: BudsProtocol.opcodeStatusReport, sequence: 9,
+            payload: [0x02, 0x02, 0x01, 0x07, 0x02, 0x05], raw: [])
+        let wear = X4Protocol.decodeWearInEar(wearEvent)
+        XCTAssertEqual(wear?.left, true)
+        XCTAssertEqual(wear?.right, false)
+
+        let wearQueryReply = BudsProtocol.Frame(
+            opcode: X4Protocol.opcodeWearStateResponse, sequence: 10,
+            payload: [0x00, 0x02, 0x01, 0x04, 0x02, 0x07], raw: [])
+        let wear2 = X4Protocol.decodeWearInEar(wearQueryReply)
+        XCTAssertEqual(wear2?.left, false)
+        XCTAssertEqual(wear2?.right, true)
     }
 }

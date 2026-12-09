@@ -103,6 +103,10 @@ public struct OPOPacketEncoder {
         BudsProtocol.makeFrame(0, 0, 0x14, 0x01, sequence: nextSequence(), payload: [])
     }
 
+    public mutating func encodeWearStateQuery() -> [UInt8] {
+        BudsProtocol.makeFrame(0, 0, 0x09, 0x01, sequence: nextSequence(), payload: [])
+    }
+
     public mutating func encodeFeatureFlagsQuery(_ flags: [X4FeatureFlag]) -> [UInt8] {
         BudsProtocol.makeFrame(
             0, 0, 0x0d, 0x01,

@@ -156,10 +156,14 @@ public struct X4FeatureState: Equatable, Sendable {
     public var sleepDetection: Bool?
     public var headMotion: Bool?
     public var codec: AudioCodec?
+    public var leftInEar: Bool = false
+    public var rightInEar: Bool = false
     public var isFindingEarbuds: Bool = false
     public var fitTest: FitTestState = .idle
     public var noiseCycleMask: NoiseCycleMask?
     public var x4EqualizerPreset: X4EQPreset?
+
+    public var isAnyEarbudInEar: Bool { leftInEar || rightInEar }
 
     public init() {}
 }
@@ -172,6 +176,7 @@ public enum X4Protocol {
     public static let opcodeGameSoundResponse: UInt16 = 0x2b81
     public static let opcodePromptVolumeResponse: UInt16 = 0x3081
     public static let opcodeCodecResponse: UInt16 = 0x1481
+    public static let opcodeWearStateResponse: UInt16 = 0x0981
     public static let opcodeFeatureNotification: UInt16 = 0x0305
 
     public static func decodeSpatialAudio(_ frame: BudsProtocol.Frame) -> SpatialAudioMode? {
@@ -306,5 +311,38 @@ public enum X4Protocol {
             return nil
         }
         return AdaptiveANCLevel(rawValue: value)
+    }
+
+    /// Parses Enco X4 wear flags from either `0x8109` (`[00][n]{slot, flags}...`) or
+    /// unsolicited placement event `02` (`[02][n]{slot, flags}...`).
+    /// Bit 1 (`0x02`) is set when the earbud is physically worn in the ear (e.g. `0x07`).
+    public static func decodeWearInEar(_ frame: BudsProtocol.Frame) -> (left: Bool?, right: Bool?)? {
+        let count: Int
+        let start: Int
+        if frame.opcode == opcodeWearStateResponse,
+           frame.payload.count >= 2, frame.payload[0] == 0x00
+        {
+            count = Int(frame.payload[1])
+            start = 2
+        } else if frame.opcode == BudsProtocol.opcodeStatusReport,
+                  frame.payload.count >= 2, frame.payload[0] == 0x02
+        {
+            count = Int(frame.payload[1])
+            start = 2
+        } else {
+            return nil
+        }
+        guard count > 0, frame.payload.count >= start + count * 2 else { return nil }
+        var left: Bool?
+        var right: Bool?
+        for i in 0..<count {
+            let slot = frame.payload[start + i * 2]
+            let flags = frame.payload[start + i * 2 + 1]
+            let inEar = (flags & 0x02) != 0
+            if slot == 1 { left = inEar }
+            else if slot == 2 { right = inEar }
+        }
+        guard left != nil || right != nil else { return nil }
+        return (left, right)
     }
 }

@@ -459,6 +459,8 @@ public final class EarbudsSession {
 
         case .closed:
             state.customEqualizerFeature = .unknown
+            state.x4.leftInEar = false
+            state.x4.rightInEar = false
             state.x4.isFindingEarbuds = false
             state.x4.fitTest = .idle
             connectionState = .idle
@@ -619,6 +621,7 @@ public final class EarbudsSession {
 
     public func refreshX4Features() {
         guard connectionState == .ready, profile == .encoX4 else { return }
+        queryX4WearState()
         queryX4SpatialAudio()
         queryX4BassWave()
         queryX4GameSound()
@@ -696,6 +699,8 @@ public final class EarbudsSession {
     @discardableResult
     public func set(findEarbuds enabled: Bool) -> Bool {
         guard connectionState == .ready, profile == .encoX4 else { return false }
+        // Hearing protection: never start ringing while either earbud is worn in-ear.
+        if enabled, state.x4.isAnyEarbudInEar { return false }
         state.x4.isFindingEarbuds = enabled
         onStateChange?()
         if enabled {
@@ -746,6 +751,15 @@ public final class EarbudsSession {
 
     private func applyX4Unsolicited(_ frame: BudsProtocol.Frame) {
         var changed = false
+        if let wear = X4Protocol.decodeWearInEar(frame) {
+            if let left = wear.left { state.x4.leftInEar = left }
+            if let right = wear.right { state.x4.rightInEar = right }
+            changed = true
+            // Auto-stop ringing immediately if either earbud is inserted into an ear.
+            if state.x4.isFindingEarbuds && state.x4.isAnyEarbudInEar {
+                _ = set(findEarbuds: false)
+            }
+        }
         if let spatial = X4Protocol.decodeSpatialAudio(frame) {
             state.x4.spatialAudio = spatial
             changed = true
@@ -794,6 +808,23 @@ public final class EarbudsSession {
         case .gameModeMaster: break
         case .sleepDetection: state.x4.sleepDetection = enabled
         case .headMotion: state.x4.headMotion = enabled
+        }
+    }
+
+    private func queryX4WearState() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeWearStateQuery() },
+            expectedOpcode: X4Protocol.opcodeWearStateResponse,
+            coalescingKey: 0x0901
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let wear = X4Protocol.decodeWearInEar(frame) else { return }
+            if let left = wear.left { self.state.x4.leftInEar = left }
+            if let right = wear.right { self.state.x4.rightInEar = right }
+            if self.state.x4.isFindingEarbuds && self.state.x4.isAnyEarbudInEar {
+                _ = self.set(findEarbuds: false)
+            }
+            self.onStateChange?()
         }
     }
 

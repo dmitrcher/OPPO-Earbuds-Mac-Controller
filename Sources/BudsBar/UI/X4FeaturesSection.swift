@@ -4,6 +4,7 @@ import SwiftUI
 struct X4FeaturesSection: View {
     @Bindable var buds: Buds
     @State private var showAdvanced = false
+    @State private var confirmFindEarbuds = false
 
     private var x4: X4FeatureState { buds.x4Features }
     private var canControl: Bool { buds.isControlChannelOpen && buds.supportsX4Features }
@@ -178,7 +179,12 @@ struct X4FeaturesSection: View {
                         // Find My Earbuds + Fit Test
                         HStack(spacing: 8) {
                             Button {
-                                buds.set(findEarbuds: !x4.isFindingEarbuds)
+                                if x4.isFindingEarbuds {
+                                    confirmFindEarbuds = false
+                                    buds.set(findEarbuds: false)
+                                } else {
+                                    confirmFindEarbuds = true
+                                }
                             } label: {
                                 Label(
                                     x4.isFindingEarbuds
@@ -190,7 +196,7 @@ struct X4FeaturesSection: View {
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                             .tint(x4.isFindingEarbuds ? .red : .accentColor)
-                            .disabled(!canControl)
+                            .disabled(!canControl || (!x4.isFindingEarbuds && x4.isAnyEarbudInEar))
 
                             Button {
                                 buds.startFitTest()
@@ -205,6 +211,46 @@ struct X4FeaturesSection: View {
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                             .disabled(!canControl || x4.fitTest == .running)
+                        }
+
+                        if x4.isAnyEarbudInEar && !x4.isFindingEarbuds {
+                            Label(
+                                L10n.pick(
+                                    zh: "检测到耳机正在佩戴，已禁用查找响铃以保护听力。",
+                                    en: "Earbuds detected in ear — Find Ring disabled to protect your hearing.",
+                                    ru: "Наушники в ушах — звуковой поиск заблокирован для защиты слуха."),
+                                systemImage: "ear.trianglebadge.exclamationmark")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        } else if confirmFindEarbuds && !x4.isFindingEarbuds {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(L10n.pick(
+                                    zh: "请确认耳机未佩戴在耳中，将播放高音量提示音。",
+                                    en: "Make sure earbuds are NOT in your ears — a loud tone will play.",
+                                    ru: "Убедитесь, что наушники не в ушах — будет громкий сигнал."))
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: 8) {
+                                    Button(L10n.pick(zh: "播放提示音", en: "Play Sound", ru: "Включить сигнал")) {
+                                        confirmFindEarbuds = false
+                                        buds.set(findEarbuds: true)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(.orange)
+                                    .controlSize(.small)
+                                    .disabled(!canControl || x4.isAnyEarbudInEar)
+
+                                    Button(L10n.t("取消")) {
+                                        confirmFindEarbuds = false
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                }
+                            }
+                            .padding(8)
+                            .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
                         }
 
                         if case .result(let left, let right) = x4.fitTest {
