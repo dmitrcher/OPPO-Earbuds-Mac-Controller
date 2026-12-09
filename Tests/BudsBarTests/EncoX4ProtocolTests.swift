@@ -77,4 +77,47 @@ final class EncoX4ProtocolTests: XCTestCase {
             .battery(.enclosure, BatteryReading(level: 70, isCharging: false)),
         ])
     }
+
+    func testExtendedX4Parsers() {
+        let spatialFrame = BudsProtocol.Frame(
+            opcode: X4Protocol.opcodeSpatialResponse, sequence: 1, payload: [0x00, 0x02], raw: [])
+        XCTAssertEqual(X4Protocol.decodeSpatialAudio(spatialFrame), .headTracking)
+
+        let bassFrame = BudsProtocol.Frame(
+            opcode: X4Protocol.opcodeBassResponse, sequence: 2,
+            payload: [0x00, UInt8(bitPattern: Int8(-5)), 5, 3], raw: [])
+        XCTAssertEqual(X4Protocol.decodeBassWave(bassFrame), BassWaveState(min: -5, max: 5, current: 3))
+
+        let gameSoundFrame = BudsProtocol.Frame(
+            opcode: X4Protocol.opcodeGameSoundResponse, sequence: 3, payload: [0x00, 0x03, 0x02, 0x03, 0x00], raw: [])
+        XCTAssertEqual(X4Protocol.decodeGameSound(gameSoundFrame), true)
+
+        let promptFrame = BudsProtocol.Frame(
+            opcode: X4Protocol.opcodePromptVolumeResponse, sequence: 4, payload: [0x00, 0x06], raw: [])
+        XCTAssertEqual(X4Protocol.decodePromptVolume(promptFrame), 6)
+
+        let codecFrame = BudsProtocol.Frame(
+            opcode: X4Protocol.opcodeCodecResponse, sequence: 5, payload: [0x00, 0x02], raw: [])
+        XCTAssertEqual(X4Protocol.decodeCodec(codecFrame), .aac)
+
+        let flagsFrame = BudsProtocol.Frame(
+            opcode: BudsProtocol.opcodeGameModeResponse, sequence: 6,
+            payload: [0x00, 0x03, 0x04, 0x01, 0x11, 0x01, 0x3B, 0x00], raw: [])
+        let flags = X4Protocol.decodeFeatureFlags(flagsFrame)
+        XCTAssertEqual(flags[.wearDetection], true)
+        XCTAssertEqual(flags[.dualConnection], true)
+        XCTAssertEqual(flags[.headMotion], false)
+
+        let fitFrame = BudsProtocol.Frame(
+            opcode: BudsProtocol.opcodeStatusReport, sequence: 7,
+            payload: [0x04, 0x01, 0x01, 0x02, 0x06], raw: [])
+        let fit = X4Protocol.decodeFitTestEvent(fitFrame)
+        XCTAssertEqual(fit?.left, .good)
+        XCTAssertEqual(fit?.right, .poor)
+
+        let cycleFrame = BudsProtocol.Frame(
+            opcode: BudsProtocol.opcodeNoiseModeResponse, sequence: 8,
+            payload: [0x00, 0x02, 0x03, 0x06, 0x00], raw: [])
+        XCTAssertEqual(X4Protocol.decodeNoiseCycleResponse(cycleFrame), [.anc, .transparency])
+    }
 }

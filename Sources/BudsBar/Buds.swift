@@ -45,6 +45,7 @@ final class Buds: NSObject {
     var operations: [ControlFeature: FeatureOperation] = [:]
     var unknownEqualizerMode: UInt8?
     var soundRefresh: [ControlFeature: FeatureRefreshState] = [:]
+    var x4Features = X4FeatureState()
     var pendingANCLevel: ANCLevel?
     /// Battery values exposed by macOS's Bluetooth runtime. This is a fallback while the
     /// vendor channel has not reported a per-bud value; macOS may expose only one aggregate
@@ -918,6 +919,7 @@ final class Buds: NSObject {
         }
         operations = next.operations
         soundRefresh = next.soundRefresh
+        x4Features = next.x4
         unknownEqualizerMode = next.unknownEqualizerMode
         pendingANCLevel = next.pendingANCLevel
         if case .loading = batteryFeature {
@@ -1239,6 +1241,19 @@ final class Buds: NSObject {
     }
 
     var supportsCustomEqualizer: Bool { protocolProfile.supportsCustomEqualizer }
+    var supportsX4Features: Bool { protocolProfile == .encoX4 }
+
+    func refreshX4Features() { earbudsSession?.refreshX4Features() }
+    func set(adaptiveLevel: AdaptiveANCLevel) { _ = earbudsSession?.set(adaptiveLevel: adaptiveLevel) }
+    func set(spatialAudio: SpatialAudioMode) { _ = earbudsSession?.set(spatialAudio: spatialAudio) }
+    func set(bassWaveCurrent: Int8) { _ = earbudsSession?.set(bassWaveCurrent: bassWaveCurrent) }
+    func set(gameSoundEnabled: Bool) { _ = earbudsSession?.set(gameSoundEnabled: gameSoundEnabled) }
+    func set(promptVolume: Int) { _ = earbudsSession?.set(promptVolume: promptVolume) }
+    func set(featureFlag: X4FeatureFlag, enabled: Bool) { _ = earbudsSession?.set(featureFlag: featureFlag, enabled: enabled) }
+    func set(findEarbuds: Bool) { _ = earbudsSession?.set(findEarbuds: findEarbuds) }
+    func startFitTest() { _ = earbudsSession?.startFitTest() }
+    func set(noiseCycleMask: NoiseCycleMask) { _ = earbudsSession?.set(noiseCycleMask: noiseCycleMask) }
+    func set(x4Equalizer: X4EQPreset) { _ = earbudsSession?.set(x4Equalizer: x4Equalizer) }
 
     // MARK: - Mode cycle test
 

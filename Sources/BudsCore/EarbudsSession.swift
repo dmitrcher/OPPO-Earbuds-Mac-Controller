@@ -45,6 +45,7 @@ public struct EarbudsState: Equatable {
     public var pendingGameMode: Bool?
     public var operations: [ControlFeature: FeatureOperation] = [:]
     public var soundRefresh: [ControlFeature: FeatureRefreshState] = [:]
+    public var x4 = X4FeatureState()
 
     public init() {}
 }
@@ -450,11 +451,16 @@ public final class EarbudsSession {
                    let curves = CustomEqualizer.decodeList([0] + frame.payload) {
                     state.customEqualizerFeature = .ready(curves)
                 }
+                if profile == .encoX4 {
+                    applyX4Unsolicited(frame)
+                }
                 apply(BudsProtocol.interpret(frame, profile: profile))
             }
 
         case .closed:
             state.customEqualizerFeature = .unknown
+            state.x4.isFindingEarbuds = false
+            state.x4.fitTest = .idle
             connectionState = .idle
             state.placement = EarbudsPlacementState()
             state.unknownPlacementValues = [:]
@@ -603,9 +609,289 @@ public final class EarbudsSession {
             if plan.contains(.deviceInformation) { self.queryDeviceInformation() }
             if plan.contains(.equalizer) { self.queryEqualizer() }
             if plan.contains(.gameMode) { self.queryGameMode() }
+            if self.profile == .encoX4 { self.refreshX4Features() }
         }
         initialSyncWorkItem = work
         schedule(0.2) { work.perform() }
+    }
+
+    // MARK: - Enco X4 extended features
+
+    public func refreshX4Features() {
+        guard connectionState == .ready, profile == .encoX4 else { return }
+        queryX4SpatialAudio()
+        queryX4BassWave()
+        queryX4GameSound()
+        queryX4PromptVolume()
+        queryX4Codec()
+        queryX4FeatureFlags()
+        queryX4NoiseCycle()
+    }
+
+    @discardableResult
+    public func set(adaptiveLevel: AdaptiveANCLevel) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        state.x4.adaptiveLevel = adaptiveLevel
+        state.mode = .noiseCancellation
+        state.ancLevel = nil
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetAdaptiveANC(adaptiveLevel) }) { [weak self] result in
+            if result == .sent { _ = self?.queryNoiseMode() }
+        }
+    }
+
+    @discardableResult
+    public func set(spatialAudio mode: SpatialAudioMode) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        state.x4.spatialAudio = mode
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetSpatialAudio(mode) }) { [weak self] result in
+            if result == .sent { self?.queryX4SpatialAudio() }
+        }
+    }
+
+    @discardableResult
+    public func set(bassWaveCurrent value: Int8) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        var current = state.x4.bassWave ?? BassWaveState()
+        current.current = min(max(value, current.min), current.max)
+        state.x4.bassWave = current
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetBassWave(current) }) { [weak self] result in
+            if result == .sent { self?.queryX4BassWave() }
+        }
+    }
+
+    @discardableResult
+    public func set(gameSoundEnabled enabled: Bool) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        state.x4.gameSoundEnabled = enabled
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetGameSound(enabled: enabled) }) { [weak self] result in
+            if result == .sent { self?.queryX4GameSound() }
+        }
+    }
+
+    @discardableResult
+    public func set(promptVolume volume: Int) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        let clamped = min(max(volume, 1), 10)
+        state.x4.promptVolume = clamped
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetPromptVolume(clamped) }) { [weak self] result in
+            if result == .sent { self?.queryX4PromptVolume() }
+        }
+    }
+
+    @discardableResult
+    public func set(featureFlag flag: X4FeatureFlag, enabled: Bool) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        applyX4FeatureFlag(flag, enabled: enabled)
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetFeatureFlag(flag, enabled: enabled) }) { [weak self] result in
+            if result == .sent { self?.queryX4FeatureFlags() }
+        }
+    }
+
+    @discardableResult
+    public func set(findEarbuds enabled: Bool) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        state.x4.isFindingEarbuds = enabled
+        onStateChange?()
+        if enabled {
+            schedule(50) { [weak self] in
+                guard let self, self.state.x4.isFindingEarbuds else { return }
+                self.state.x4.isFindingEarbuds = false
+                self.onStateChange?()
+            }
+        }
+        return commands.enqueueX4Write({ $0.encodeFindEarbuds(enabled: enabled) })
+    }
+
+    @discardableResult
+    public func startFitTest() -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        state.x4.fitTest = .running
+        onStateChange?()
+        schedule(15) { [weak self] in
+            guard let self, self.state.x4.fitTest == .running else { return }
+            self.state.x4.fitTest = .idle
+            self.onStateChange?()
+        }
+        return commands.enqueueX4Write({ $0.encodeFitTest(enabled: true) })
+    }
+
+    @discardableResult
+    public func set(noiseCycleMask mask: NoiseCycleMask) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        // Require at least one mode in the cycle.
+        guard mask.rawValue != 0 else { return false }
+        state.x4.noiseCycleMask = mask
+        onStateChange?()
+        _ = commands.enqueueX4Write({ $0.encodeSetNoiseCycle(mask, side: 0x03) })
+        return commands.enqueueX4Write({ $0.encodeSetNoiseCycle(mask, side: 0x04) }) { [weak self] result in
+            if result == .sent { self?.queryX4NoiseCycle() }
+        }
+    }
+
+    @discardableResult
+    public func set(x4Equalizer preset: X4EQPreset) -> Bool {
+        guard connectionState == .ready, profile == .encoX4 else { return false }
+        state.x4.x4EqualizerPreset = preset
+        onStateChange?()
+        return commands.enqueueX4Write({ $0.encodeSetX4Equalizer(preset) }) { [weak self] result in
+            if result == .sent { _ = self?.queryEqualizer() }
+        }
+    }
+
+    private func applyX4Unsolicited(_ frame: BudsProtocol.Frame) {
+        var changed = false
+        if let spatial = X4Protocol.decodeSpatialAudio(frame) {
+            state.x4.spatialAudio = spatial
+            changed = true
+        }
+        if let bass = X4Protocol.decodeBassWave(frame) {
+            state.x4.bassWave = bass
+            changed = true
+        }
+        if let fit = X4Protocol.decodeFitTestEvent(frame) {
+            state.x4.fitTest = .result(left: fit.left, right: fit.right)
+            changed = true
+        }
+        if let adaptive = X4Protocol.decodeAdaptiveANCLevel(from: frame) {
+            state.x4.adaptiveLevel = adaptive
+            changed = true
+        } else if frame.opcode == BudsProtocol.opcodeStatusReport,
+                  frame.payload.count >= 5,
+                  frame.payload[0] == 0x03, frame.payload[1] == 0x01, frame.payload[2] == 0x01
+        {
+            if state.x4.adaptiveLevel != nil {
+                state.x4.adaptiveLevel = nil
+                changed = true
+            }
+        }
+        if frame.opcode == BudsProtocol.opcodeEqualizerReport, frame.payload.count == 1,
+           let preset = X4EQPreset(rawValue: frame.payload[0])
+        {
+            state.x4.x4EqualizerPreset = preset
+            changed = true
+        }
+        if frame.opcode == X4Protocol.opcodeFeatureNotification {
+            let flags = X4Protocol.decodeFeatureFlags(frame)
+            for (flag, enabled) in flags {
+                applyX4FeatureFlag(flag, enabled: enabled)
+                changed = true
+            }
+        }
+        if changed { onStateChange?() }
+    }
+
+    private func applyX4FeatureFlag(_ flag: X4FeatureFlag, enabled: Bool) {
+        switch flag {
+        case .wearDetection: state.x4.wearDetection = enabled
+        case .dualConnection: state.x4.dualConnection = enabled
+        case .bassWave: state.x4.bassWaveEnabled = enabled
+        case .gameModeMaster: break
+        case .sleepDetection: state.x4.sleepDetection = enabled
+        case .headMotion: state.x4.headMotion = enabled
+        }
+    }
+
+    private func queryX4SpatialAudio() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeSpatialAudioQuery() },
+            expectedOpcode: X4Protocol.opcodeSpatialResponse,
+            coalescingKey: 0x2a01
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let mode = X4Protocol.decodeSpatialAudio(frame) else { return }
+            self.state.x4.spatialAudio = mode
+            self.onStateChange?()
+        }
+    }
+
+    private func queryX4BassWave() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeBassWaveQuery() },
+            expectedOpcode: X4Protocol.opcodeBassResponse,
+            coalescingKey: 0x2401
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let bass = X4Protocol.decodeBassWave(frame) else { return }
+            self.state.x4.bassWave = bass
+            self.onStateChange?()
+        }
+    }
+
+    private func queryX4GameSound() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeGameSoundQuery() },
+            expectedOpcode: X4Protocol.opcodeGameSoundResponse,
+            coalescingKey: 0x2b01
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let enabled = X4Protocol.decodeGameSound(frame) else { return }
+            self.state.x4.gameSoundEnabled = enabled
+            self.onStateChange?()
+        }
+    }
+
+    private func queryX4PromptVolume() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodePromptVolumeQuery() },
+            expectedOpcode: X4Protocol.opcodePromptVolumeResponse,
+            coalescingKey: 0x3001
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let volume = X4Protocol.decodePromptVolume(frame) else { return }
+            self.state.x4.promptVolume = volume
+            self.onStateChange?()
+        }
+    }
+
+    private func queryX4Codec() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeCodecQuery() },
+            expectedOpcode: X4Protocol.opcodeCodecResponse,
+            coalescingKey: 0x1401
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let codec = X4Protocol.decodeCodec(frame) else { return }
+            self.state.x4.codec = codec
+            self.onStateChange?()
+        }
+    }
+
+    private func queryX4FeatureFlags() {
+        let flags: [X4FeatureFlag] = [
+            .wearDetection, .dualConnection, .bassWave, .sleepDetection, .headMotion,
+        ]
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeFeatureFlagsQuery(flags) },
+            expectedOpcode: BudsProtocol.opcodeGameModeResponse,
+            coalescingKey: 0x0d02
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result else { return }
+            let decoded = X4Protocol.decodeFeatureFlags(frame)
+            guard !decoded.isEmpty else { return }
+            for (flag, enabled) in decoded {
+                self.applyX4FeatureFlag(flag, enabled: enabled)
+            }
+            self.onStateChange?()
+        }
+    }
+
+    private func queryX4NoiseCycle() {
+        _ = commands.enqueueX4EncodedQuery(
+            { $0.encodeNoiseCycleQuery() },
+            expectedOpcode: BudsProtocol.opcodeNoiseModeResponse,
+            coalescingKey: 0x0c02
+        ) { [weak self] result in
+            guard let self, case .success(let frame) = result,
+                  let mask = X4Protocol.decodeNoiseCycleResponse(frame) else { return }
+            self.state.x4.noiseCycleMask = mask
+            self.onStateChange?()
+        }
     }
 
     @discardableResult
@@ -739,6 +1025,9 @@ public final class EarbudsSession {
             guard let self else { return }
             switch result {
             case .success(let frame):
+                if self.profile == .encoX4, frame.payload.count >= 2, frame.payload[0] == 0x00 {
+                    self.state.x4.x4EqualizerPreset = X4EQPreset(rawValue: frame.payload[1])
+                }
                 let updates = BudsProtocol.interpretEqualizerResponse(
                     frame, profile: self.profile)
                 if updates.isEmpty {

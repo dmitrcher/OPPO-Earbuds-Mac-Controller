@@ -174,6 +174,54 @@ public final class CommandQueue {
         return true
     }
 
+    @discardableResult
+    public func enqueueX4Query(
+        packet: [UInt8],
+        sequence: UInt8,
+        expectedOpcode: UInt16,
+        coalescingKey: UInt16,
+        timeout: TimeInterval = 1.5,
+        completion: @escaping Completion
+    ) -> Bool {
+        enqueue(PendingCommand(
+            packet: packet,
+            sequence: sequence,
+            timeout: timeout,
+            retryLimit: 1,
+            responseMatcher: {
+                $0.opcode == expectedOpcode && $0.sequence == sequence
+            }), coalescingKey: coalescingKey, completion: completion)
+        return true
+    }
+
+    @discardableResult
+    public func enqueueX4Write(
+        _ makePacket: (inout OPOPacketEncoder) -> [UInt8],
+        dispatched: @escaping (WriteDispatchResult) -> Void = { _ in }
+    ) -> Bool {
+        let packet = makePacket(&encoder)
+        return enqueueWrite(packet, dispatched: dispatched)
+    }
+
+    @discardableResult
+    public func enqueueX4EncodedQuery(
+        _ makePacket: (inout OPOPacketEncoder) -> [UInt8],
+        expectedOpcode: UInt16,
+        coalescingKey: UInt16,
+        timeout: TimeInterval = 1.5,
+        completion: @escaping Completion
+    ) -> Bool {
+        let packet = makePacket(&encoder)
+        let sequence = encoder.sequence
+        return enqueueX4Query(
+            packet: packet,
+            sequence: sequence,
+            expectedOpcode: expectedOpcode,
+            coalescingKey: coalescingKey,
+            timeout: timeout,
+            completion: completion)
+    }
+
     /// Enqueues the Air5 read-only battery request using the same sequence stream as the
     /// handshake and matches only the corresponding response for this request.
     @discardableResult

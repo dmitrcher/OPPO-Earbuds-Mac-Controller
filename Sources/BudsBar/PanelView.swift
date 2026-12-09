@@ -96,6 +96,12 @@ struct PanelView: View {
                     SoundSection(buds: buds)
                 }
 
+                if buds.supportsX4Features {
+                    Divider()
+                        .opacity(PanelDesignTokens.dividerOpacity)
+                    X4FeaturesSection(buds: buds)
+                }
+
                 if !buds.supportsNoiseControl && !supportsSound {
                     unsupportedDeviceNote
                 }
