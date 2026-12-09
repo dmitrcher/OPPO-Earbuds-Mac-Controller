@@ -334,6 +334,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             height: height)
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard let statusItem else { return true }
+        hideWorkItem?.cancel()
+        hideWorkItem = nil
+        if !statusItem.isVisible {
+            statusItem.isVisible = true
+            lastIconConnected = nil
+            menuBarIconView.image = menuBarIcon
+        }
+        if let button = statusItem.button, !popover.isShown {
+            showPopover(from: button)
+        }
+        return true
+    }
+
     @objc private func togglePanel() {
         guard let button = statusItem.button else { return }
         if NSApp.currentEvent?.modifierFlags.contains(.option) == true {
@@ -349,16 +364,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.performClose(nil)
             return
         }
+        showPopover(from: button)
+    }
+
+    private func showPopover(from button: NSStatusBarButton) {
         // The panel is rebuilt from live state each time it opens rather than showing
         // whatever it last rendered.
         buds.refreshConnectionState()
         guard !buds.panelWillOpen() else { return }
+        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
 
         // Stands in for `.transient`'s click-away dismissal. A global monitor sees only
         // events destined for other apps, so clicks inside the panel — the toggle, the mode
         // buttons — never reach it. Mouse events need no Accessibility grant; key events do.
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]
         ) { [weak self] _ in
