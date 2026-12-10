@@ -137,7 +137,7 @@ final class PresentationTests: XCTestCase {
         XCTAssertTrue(settings.reconnectHUDEnabled)
         XCTAssertTrue(settings.unexpectedDisconnectHUDEnabled)
         XCTAssertFalse(settings.menuBarBatteryEnabled)
-        XCTAssertTrue(settings.dockIconEnabled)
+        XCTAssertFalse(settings.dockIconEnabled)
         XCTAssertFalse(settings.hasSeenWhatsNew(version: "1.4"))
 
         settings.setConnectHUDEnabled(false)
@@ -161,7 +161,7 @@ final class PresentationTests: XCTestCase {
             AppVisibilityPolicy.shouldShowMenuBarItem(
                 isDeviceAvailable: false,
                 dockIconEnabled: false))
-        XCTAssertFalse(
+        XCTAssertTrue(
             AppVisibilityPolicy.shouldShowMenuBarItem(
                 isDeviceAvailable: false,
                 dockIconEnabled: true))
